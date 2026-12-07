@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SIMS.Application/SIMS.Application.csproj" />
+    <Project Path="src/SIMS.Domain/SIMS.Domain.csproj" />
+    <Project Path="src/SIMS.Infrastructure/SIMS.Infrastructure.csproj" />
+    <Project Path="src/SIMS.Web/SIMS.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SIMS.Tests.Unit/SIMS.Tests.Unit.csproj" />
+    <Project Path="tests/SIMS.Tests.Integration/SIMS.Tests.Integration.csproj" />
+  </Folder>
+</Solution>

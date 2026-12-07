@@ -1,0 +1,70 @@
+@model ProfileViewModel
+@{
+    ViewData["Title"] = T.Pick("Edit profile", "Sửa hồ sơ");
+    var roleLabel = string.Equals(Model.Role, SimsRoles.Admin, StringComparison.OrdinalIgnoreCase)
+        ? T.Pick("Admin", "Quản trị")
+        : string.Equals(Model.Role, SimsRoles.Teacher, StringComparison.OrdinalIgnoreCase)
+            ? T.Pick("Teacher", "Giảng viên")
+            : T.Pick("Student", "Sinh viên");
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@T.Pick("Edit profile", "Sửa hồ sơ")</h1>
+        <p class="page-subtitle">@T.Pick("Update the display name shown in your account record and sidebar.", "Cập nhật họ tên hiển thị trên thanh bên và hồ sơ tài khoản.")</p>
+    </div>
+    <div class="header-actions">
+        @if (!string.IsNullOrWhiteSpace(Model.LinkedStudentId))
+        {
+            <a asp-controller="Students" asp-action="MyProfile" class="btn-ui btn-secondary-ui">
+                <i data-lucide="graduation-cap"></i>
+                <span>@T.Pick("Student record", "Hồ sơ sinh viên")</span>
+            </a>
+        }
+        <a asp-controller="Account" asp-action="ChangePassword" class="btn-ui btn-secondary-ui">
+            <i data-lucide="key-round"></i>
+            <span>@T.Pick("Change password", "Đổi mật khẩu")</span>
+        </a>
+        <a asp-controller="Dashboard" asp-action="Index" class="btn-ui btn-secondary-ui">@T.Pick("Dashboard", "Bảng điều khiển")</a>
+    </div>
+</div>
+
+<section class="surface-card form-card">
+    <div class="surface-body">
+        <form asp-action="Profile" method="post" class="form-stack">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="validation-summary-errors" role="alert" aria-live="assertive"></div>
+
+            <div>
+                <label asp-for="FullName" class="field-label">@T.Pick("Full name", "Họ và tên")</label>
+                <input asp-for="FullName" autocomplete="name" class="form-control-ui" />
+                <div class="field-hint">@T.Pick("Use your real name. Sidebar initials are built from the first and last words.", "Nhập họ tên đầy đủ. Chữ viết tắt trên avatar được lấy từ từ đầu và từ cuối.")</div>
+                <span asp-validation-for="FullName" class="field-error"></span>
+            </div>
+
+            <div class="form-grid-2">
+                <div>
+                    <label class="field-label">@T.Pick("Email address", "Địa chỉ email")</label>
+                    <input value="@Model.Email" class="form-control-ui mono-num" readonly />
+                </div>
+                <div>
+                    <label class="field-label">@T.Pick("Role", "Vai trò")</label>
+                    <input value="@roleLabel" class="form-control-ui" readonly />
+                </div>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(Model.LinkedStudentId) || !string.IsNullOrWhiteSpace(Model.LinkedTeacherId))
+            {
+                <div>
+                    <label class="field-label">@T.Pick("Linked academic ID", "Mã học vụ liên kết")</label>
+                    <input value="@(Model.LinkedStudentId ?? Model.LinkedTeacherId)" class="form-control-ui mono-num" readonly />
+                </div>
+            }
+
+            <div class="form-actions">
+                <a asp-controller="Dashboard" asp-action="Index" class="btn-ui btn-secondary-ui">@T.Pick("Cancel", "Hủy")</a>
+                <button type="submit" class="btn-ui btn-primary-ui">@T.Pick("Save changes", "Lưu thay đổi")</button>
+            </div>
+        </form>
+    </div>
+</section>

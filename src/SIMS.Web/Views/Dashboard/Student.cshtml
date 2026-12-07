@@ -1,0 +1,285 @@
+@model StudentDashboardViewModel
+@{
+    ViewData["Title"] = T.Pick("Student dashboard", "Bảng điều khiển Sinh viên");
+    var totalCredits = Model.Enrollments.Sum(e => e.Credits);
+    var isRegOpen = Model.RegistrationWindow?.IsOpen == true;
+    var activePeriod = Model.RegistrationWindow?.ActivePeriod;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@T.Pick("Student workspace", "Không gian Sinh viên")</h1>
+        <p class="page-subtitle">@T.Pick("Personal academic profile, enrolled courses, transcript grades, and course registration", "Hồ sơ học tập cá nhân, các khóa học đã đăng ký, bảng điểm và lịch đăng ký khóa học")</p>
+    </div>
+    <div class="header-actions">
+        @if (isRegOpen)
+        {
+            <a asp-controller="Enrollments" asp-action="Index" class="btn-ui btn-primary-ui">
+                <i data-lucide="clipboard-check"></i>
+                <span>@T.Pick("Enroll in a course", "Đăng ký khóa học")</span>
+            </a>
+        }
+        <a asp-controller="Grades" asp-action="Transcript" class="btn-ui btn-secondary-ui">
+            <i data-lucide="award"></i>
+            <span>@T.Pick("My transcript", "Bảng điểm cá nhân")</span>
+        </a>
+        @if (Model.Profile != null)
+        {
+            <a asp-controller="Students" asp-action="Edit" asp-route-id="@Model.Profile.StudentId" class="btn-ui btn-secondary-ui">
+                <i data-lucide="pencil"></i>
+                <span>@T.Pick("Edit profile", "Sửa hồ sơ")</span>
+            </a>
+        }
+    </div>
+</div>
+
+@if (isRegOpen && activePeriod != null)
+{
+    <div class="notice-banner notice-pass" role="status" aria-live="polite">
+        <i data-lucide="calendar-check"></i>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); width: 100%;">
+            <div>
+                <strong>@T.Pick("Registration period open:", "Đợt đăng ký đang mở:") @activePeriod.Name</strong>
+                <span style="margin-left: 6px; color: var(--text-secondary);">
+                    @T.Format("Open until {0} (GMT+7)", "Mở đến hết ngày {0} (GMT+7)", activePeriod.EndDate.ToString("dd/MM/yyyy"))
+                </span>
+            </div>
+            <a asp-controller="Enrollments" asp-action="Index" class="btn-ui btn-secondary-ui btn-sm-ui">@T.Pick("Go to registration", "Vào đăng ký")</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="notice-banner notice-fail" role="status" aria-live="polite" style="background: #FEF3C7; border-color: #D97706; color: #78350F;">
+        <i data-lucide="calendar-x"></i>
+        <div>
+            <strong>@T.Pick("Course registration is currently closed.", "Đợt đăng ký khóa học hiện đang đóng.")</strong>
+            <span style="margin-left: 6px;">@T.Pick("You can review your assigned courses below.", "Bạn có thể xem danh sách khóa học đã được xếp bên dưới.")</span>
+        </div>
+    </div>
+}
+
+@if (Model.Profile != null)
+{
+    <section class="stats-grid" aria-label="@T.Pick("Student summary metrics", "Chỉ số học tập")">
+        <div class="stat-card">
+            <div class="stat-label">@T.Pick("Student ID", "Mã sinh viên")</div>
+            <div class="stat-value is-accent" style="font-size: 22px; padding-top: 4px;">@Model.Profile.StudentId</div>
+            <div class="stat-meta">
+                <span>@Model.Profile.DepartmentId</span>
+                <a asp-controller="Students" asp-action="MyProfile">@T.Pick("Profile", "Hồ sơ")</a>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-label">@T.Pick("Current GPA", "GPA hiện tại")</div>
+            <div class="stat-value">@Model.Profile.Gpa.ToString("F2")</div>
+            <div class="stat-meta">
+                <span>@(Model.Profile.Gpa >= 2.0 ? T.Pick("Eligible for registration", "Đủ điều kiện học lực") : T.Pick("Below GPA threshold", "Chưa đạt mức học lực"))</span>
+                <a asp-controller="Grades" asp-action="Transcript">@T.Pick("Transcript", "Bảng điểm")</a>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-label">@T.Pick("Enrolled courses", "Khóa học đã đăng ký")</div>
+            <div class="stat-value">@Model.Enrollments.Count</div>
+            <div class="stat-meta">
+                <span>@totalCredits @T.Pick("credits", "tín chỉ")</span>
+                <a asp-controller="Enrollments" asp-action="Index">@T.Pick("Manage", "Quản lý")</a>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-label">@T.Pick("Graded courses", "Khóa học đã có điểm")</div>
+            <div class="stat-value">@Model.Grades.Count</div>
+            <div class="stat-meta">
+                <span>@Model.TotalCoursesAvailable @T.Pick("catalog courses", "khóa học trong danh mục")</span>
+                <a asp-controller="Courses" asp-action="Index">@T.Pick("Catalog", "Danh mục")</a>
+            </div>
+        </div>
+    </section>
+
+    <div class="split-main">
+        <section class="surface-card">
+            <div class="surface-header">
+                <div>
+                    <h2 class="surface-title">@T.Pick("My enrolled courses", "Các khóa học tôi đã đăng ký")</h2>
+                    <div class="surface-subtitle">@T.Pick("Courses currently registered under", "Danh sách khóa học đang đăng ký cho") @Model.Profile.StudentId</div>
+                </div>
+                @if (isRegOpen)
+                {
+                    <a asp-controller="Enrollments" asp-action="Index" class="btn-ui btn-secondary-ui btn-sm-ui">@T.Pick("Add course", "Đăng ký thêm")</a>
+                }
+            </div>
+            @if (Model.Enrollments.Count == 0)
+            {
+                <div class="empty-state-box">
+                    <p class="empty-state-text">@T.Pick("You are not enrolled in any courses yet.", "Bạn chưa có khóa học nào được đăng ký.")</p>
+                    @if (isRegOpen)
+                    {
+                        <a asp-controller="Enrollments" asp-action="Index" class="btn-ui btn-primary-ui btn-sm-ui">@T.Pick("Enroll in a course", "Đăng ký khóa học")</a>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>@T.Pick("Course code", "Mã khóa học")</th>
+                                <th>@T.Pick("Title", "Tên khóa học")</th>
+                                <th class="col-num">@T.Pick("Credits", "Tín chỉ")</th>
+                                <th>@T.Pick("Status", "Trạng thái")</th>
+                                @if (isRegOpen)
+                                {
+                                    <th class="col-actions">@T.Pick("Action", "Thao tác")</th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.Enrollments)
+                            {
+                                <tr>
+                                    <td><span class="code-tag">@item.CourseCode</span></td>
+                                    <td style="font-weight: 500;">@item.CourseTitle</td>
+                                    <td class="col-num">@item.Credits</td>
+                                    <td><span class="status-chip status-pass">@(item.Status == "Enrolled" ? T.Pick("Enrolled", "Đã đăng ký") : item.Status)</span></td>
+                                    @if (isRegOpen)
+                                    {
+                                        <td class="col-actions">
+                                            <form asp-controller="Enrollments" asp-action="Drop" method="post" style="display: inline;"
+                                                  data-confirm-title="@T.Pick("Drop course?", "Hủy đăng ký khóa học?")"
+                                                  data-confirm-body="@T.Format("Drop course {0} ({1})? Your seat will be released immediately.", "Hủy đăng ký khóa học {0} ({1})? Chỗ ngồi của bạn sẽ được hoàn lại ngay lập tức.", item.CourseCode, item.CourseTitle)"
+                                                  data-confirm-action="@T.Pick("Drop course", "Hủy khóa học")"
+                                                  data-confirm-variant="danger">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="courseCode" value="@item.CourseCode" />
+                                                <button type="submit" class="btn-ui btn-danger-ui btn-sm-ui">@T.Pick("Drop", "Hủy khóa học")</button>
+                                            </form>
+                                        </td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+
+        <section class="surface-card">
+            <div class="surface-header">
+                <div>
+                    <h2 class="surface-title">@T.Pick("Course score overview", "Tổng quan điểm số khóa học")</h2>
+                    <div class="surface-subtitle">@T.Pick("Recorded scores (0-100) from your official transcript", "Điểm thang 0-100 từ bảng điểm chính thức của bạn")</div>
+                </div>
+                <a asp-controller="Grades" asp-action="Transcript" class="btn-ui btn-secondary-ui btn-sm-ui">@T.Pick("Full transcript", "Xem bảng điểm")</a>
+            </div>
+            <div class="surface-body">
+                @if (Model.Grades.Count == 0)
+                {
+                    <div class="empty-state-box">
+                        <p class="empty-state-text">@T.Pick("No grades have been recorded yet. Grades entered by your instructors will appear here.", "Chưa có điểm khóa học nào. Điểm do giảng viên nhập sẽ hiển thị tại đây.")</p>
+                        <a asp-controller="Courses" asp-action="Index" class="btn-ui btn-secondary-ui btn-sm-ui">@T.Pick("Browse catalog", "Xem danh mục khóa học")</a>
+                    </div>
+                }
+                else
+                {
+                    <div class="chart-container" style="height: 210px;">
+                        <canvas id="studentGradesChart" aria-label="@T.Pick("Horizontal bar chart showing your numeric course scores out of 100", "Biểu đồ thanh ngang điểm các khóa học thang 100")" role="img"></canvas>
+                    </div>
+                    <details class="chart-summary-details">
+                        <summary>@T.Pick("Accessible text list of recorded scores", "Danh sách điểm dạng văn bản")</summary>
+                        <div style="margin-top: var(--space-2);">
+                            @foreach (var g in Model.Grades)
+                            {
+                                <div class="mono-num">@g.CourseCode (@g.Semester): @g.NumericScore.ToString("F1") / 100 (@g.LetterGrade, @g.GradePoints.ToString("F1") @T.Pick("pts", "điểm hệ 4"))</div>
+                            }
+                        </div>
+                    </details>
+                }
+            </div>
+        </section>
+    </div>
+
+    <section class="surface-card">
+        <div class="surface-header">
+            <div>
+                <h2 class="surface-title">@T.Pick("Personal profile", "Hồ sơ cá nhân")</h2>
+                <div class="surface-subtitle">@T.Pick("Linked registrar record", "Thông tin hồ sơ sinh viên liên kết")</div>
+            </div>
+            <a asp-controller="Students" asp-action="Edit" asp-route-id="@Model.Profile.StudentId" class="btn-ui btn-secondary-ui btn-sm-ui">@T.Pick("Edit profile", "Sửa hồ sơ")</a>
+        </div>
+        <div class="surface-body">
+            <dl class="profile-dl">
+                <div>
+                    <dt>@T.Pick("Full name", "Họ và tên")</dt>
+                    <dd>@Model.Profile.FullName</dd>
+                </div>
+                <div>
+                    <dt>@T.Pick("Student ID", "Mã sinh viên")</dt>
+                    <dd><span class="code-tag">@Model.Profile.StudentId</span></dd>
+                </div>
+                <div>
+                    <dt>Email</dt>
+                    <dd>@Model.Profile.Email</dd>
+                </div>
+                <div>
+                    <dt>@T.Pick("Department", "Khoa")</dt>
+                    <dd><span class="code-tag">@Model.Profile.DepartmentId</span></dd>
+                </div>
+                <div>
+                    <dt>GPA</dt>
+                    <dd class="mono-num">@Model.Profile.Gpa.ToString("F2")</dd>
+                </div>
+                <div>
+                    <dt>@T.Pick("Enrolled since", "Ngày nhập học")</dt>
+                    <dd class="mono-num">@Model.Profile.EnrollmentDate.ToString("yyyy-MM-dd")</dd>
+                </div>
+            </dl>
+        </div>
+    </section>
+}
+else
+{
+    <section class="surface-card">
+        <div class="surface-body">
+            <p>@T.Pick("No student record is currently linked to", "Chưa có hồ sơ sinh viên nào liên kết với") <strong>@Model.AccountEmail</strong>. @T.Pick("Contact an administrator to associate your Student ID.", "Vui lòng liên hệ quản trị viên để gắn mã sinh viên của bạn.")</p>
+        </div>
+    </section>
+}
+
+@section Scripts {
+@if (Model.Grades.Count > 0)
+{
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script>
+    (function () {
+        const canvas = document.getElementById('studentGradesChart');
+        if (!canvas || !window.Chart) return;
+        const labels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Grades.Select(g => $"{g.CourseCode} ({g.LetterGrade})")));
+        const scores = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Grades.Select(g => g.NumericScore)));
+
+        new Chart(canvas, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [
+                    { label: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(T.Pick("Score (0-100)", "Điểm (0-100)"))), data: scores, backgroundColor: '#0F766E', borderRadius: 4, barPercentage: 0.5 }
+                ]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { beginAtZero: true, max: 100, grid: { color: 'rgba(31, 27, 22, 0.08)' }, ticks: { color: '#7B7266', font: { family: "'IBM Plex Mono', monospace", size: 11 } } },
+                    y: { grid: { display: false }, ticks: { color: '#5E554A', font: { family: "'IBM Plex Mono', monospace", size: 12 } } }
+                }
+            }
+        });
+    })();
+</script>
+}
+}

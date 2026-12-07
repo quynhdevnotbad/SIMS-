@@ -1,0 +1,295 @@
+@model EnrollmentPageViewModel
+@{
+    ViewData["Title"] = Model.IsStudentMode
+        ? T.Pick("My enrollments", "Đăng ký khóa học")
+        : T.Pick("Course enrollments", "Đăng ký khóa học");
+
+    var isWindowOpen = !Model.IsStudentMode || (Model.RegistrationWindow?.IsOpen == true);
+    var activePeriod = Model.RegistrationWindow?.ActivePeriod;
+
+    string FormatConditionLabel(string key) => key switch
+    {
+        "DepartmentMatch" => T.Pick("Department match", "Đúng khoa"),
+        "SeatAvailability" => T.Pick("Seat availability", "Còn chỗ trống"),
+        "MinimumGpa" => T.Pick("Minimum GPA (2.00)", "Đủ điểm GPA tối thiểu (2.00)"),
+        _ => key
+    };
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@(Model.IsStudentMode ? T.Pick("My enrollments", "Đăng ký khóa học của tôi") : T.Pick("Course enrollments", "Quản lý đăng ký khóa học"))</h1>
+        <p class="page-subtitle">@(Model.IsStudentMode ? T.Pick("Register for courses during open registration periods and view your enrolled classes", "Đăng ký khóa học trong thời gian mở đợt và theo dõi các lớp đang theo học") : T.Pick("Enroll students in courses anytime and manage class registrations", "Xếp khóa học cho sinh viên bất cứ lúc nào và quản lý danh sách lớp"))</p>
+    </div>
+    @if (!Model.IsStudentMode)
+    {
+        <div class="header-actions">
+            <a asp-controller="RegistrationPeriods" asp-action="Index" class="btn-ui btn-secondary-ui">
+                <i data-lucide="calendar-range"></i>
+                <span>@T.Pick("Registration periods", "Đợt đăng ký")</span>
+            </a>
+            <a asp-controller="AuditLog" asp-action="Index" class="btn-ui btn-secondary-ui">
+                <i data-lucide="file-clock"></i>
+                <span>@T.Pick("Activity log", "Nhật ký hoạt động")</span>
+            </a>
+        </div>
+    }
+</div>
+
+@if (Model.IsStudentMode)
+{
+    if (isWindowOpen && activePeriod != null)
+    {
+        <div class="notice-banner notice-pass" role="status" aria-live="polite">
+            <i data-lucide="calendar-check"></i>
+            <div>
+                <strong>@T.Pick("Registration is open:", "Đợt đăng ký đang mở:") @activePeriod.Name</strong>
+                <span style="margin-left: 6px; color: var(--text-secondary);">
+                    @T.Format("Open until {0} (GMT+7)", "Mở đến hết ngày {0} (GMT+7)", activePeriod.EndDate.ToString("dd/MM/yyyy"))
+                </span>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="notice-banner notice-fail" role="status" aria-live="polite" style="background: #FEF3C7; border-color: #D97706; color: #78350F;">
+            <i data-lucide="calendar-x"></i>
+            <div>
+                <strong>@T.Pick("Course registration is currently closed.", "Hiện chưa trong đợt đăng ký khóa học.")</strong>
+                <span style="display: block; font-size: 13px; margin-top: 2px;">
+                    @T.Pick("You can view the courses currently assigned to you below. Self-enrollment and course drops will reopen in the next registration period.", "Bạn chỉ có thể xem danh sách khóa học đã được xếp bên dưới. Chức năng đăng ký và hủy khóa học sẽ mở lại vào đợt đăng ký tiếp theo.")
+                </span>
+            </div>
+        </div>
+    }
+}
+
+@if (Model.ResultMessage != null)
+{
+    <div class="notice-banner @(Model.ResultSuccess == true ? "notice-pass" : "notice-fail")" role="status" aria-live="polite">
+        <i data-lucide="@(Model.ResultSuccess == true ? "check-circle-2" : "alert-circle")"></i>
+        <span>@Model.ResultMessage</span>
+    </div>
+}
+
+@if (isWindowOpen)
+{
+    <div class="split-side">
+        <section class="surface-card">
+            <div class="surface-header">
+                <div>
+                    <h2 class="surface-title">@(Model.IsStudentMode ? T.Pick("Enroll in a course", "Đăng ký khóa học") : T.Pick("Enroll a student", "Xếp khóa học cho sinh viên"))</h2>
+                    <div class="surface-subtitle">@T.Pick("Confirmation email is sent automatically to the student's registered address", "Email xác nhận sẽ được gửi tự động tới hộp thư của sinh viên")</div>
+                </div>
+            </div>
+            <div class="surface-body">
+                <form asp-action="Enroll" method="post" class="form-stack" data-prevent-double-submit="true">
+                    @Html.AntiForgeryToken()
+
+                    @if (Model.IsStudentMode)
+                    {
+                        <div>
+                            <label class="field-label">@T.Pick("Student", "Sinh viên")</label>
+                            <input type="text" class="form-control-ui" value="@Model.LockedStudentLabel" readonly />
+                        </div>
+                    }
+                    else
+                    {
+                        <div>
+                            <label class="field-label" for="studentSelect">@T.Pick("Student", "Sinh viên")</label>
+                            <input type="text" id="enrollStudentFilter" class="form-control-ui" style="margin-bottom: 8px;" placeholder="@T.Pick("Search by Student ID, name, or email...", "Tìm theo mã SV, họ tên hoặc email...")" />
+                            <select id="studentSelect" name="selectedStudentId" class="form-select-ui">
+                                @foreach (var s in Model.Students)
+                                {
+                                    <option value="@s.StudentId" selected="@(Model.SelectedStudentId == s.StudentId)">
+                                        @s.StudentId - @s.FullName (@s.DepartmentId, GPA @s.Gpa.ToString("F2"))
+                                    </option>
+                                }
+                            </select>
+                        </div>
+                    }
+
+                    <div>
+                        <label class="field-label" for="courseSelect">@T.Pick("Course", "Khóa học")</label>
+                        <select id="courseSelect" name="selectedCourseCode" class="form-select-ui">
+                            @foreach (var c in Model.Courses)
+                            {
+                                <option value="@c.CourseCode" selected="@(Model.SelectedCourseCode == c.CourseCode)">
+                                    @c.CourseCode - @c.Title (@c.DepartmentId, @c.CurrentEnrollment/@c.MaxCapacity)
+                                </option>
+                            }
+                        </select>
+                    </div>
+
+                    @if (!Model.IsStudentMode)
+                    {
+                        <div style="border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-3); background: var(--bg-subtle);">
+                            <label style="display: flex; align-items: center; gap: var(--space-2); font-size: 13px; font-weight: 500; cursor: pointer;">
+                                <input id="allowOverrideCheckbox" type="checkbox" name="allowOverride" value="true" checked="@Model.AllowOverride" style="width: 16px; height: 16px; accent-color: var(--accent);" />
+                                <span>@T.Pick("Override eligibility checks (Admin exception)", "Ghi đè điều kiện đăng ký (ngoại lệ quản trị)")</span>
+                            </label>
+                            <div id="overrideReasonWrap" style="margin-top: var(--space-2); display: @(Model.AllowOverride ? "block" : "none");">
+                                <label class="field-label" for="overrideReasonInput">@T.Pick("Override reason (required)", "Lý do ghi đè (bắt buộc)")</label>
+                                <textarea id="overrideReasonInput" name="overrideReason" rows="2" class="form-control-ui"
+                                          placeholder="@T.Pick("e.g. Approved by Academic Affairs for graduation credit requirement", "VD: Phòng Đào tạo phê duyệt bổ sung tín chỉ tốt nghiệp")">@Model.OverrideReason</textarea>
+                                <div class="field-hint">@T.Pick("This exception, actor, and reason are permanently recorded in the Activity log.", "Thao tác ghi đè, người thực hiện và lý do sẽ được ghi nhận vào Nhật ký hoạt động.")</div>
+                            </div>
+                        </div>
+                    }
+
+                    <button type="submit" class="btn-ui btn-primary-ui" style="width: 100%;" data-loading-text="@T.Pick("Processing...", "Đang xử lý...")">
+                        @T.Pick("Enroll in course", "Đăng ký khóa học")
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <section class="surface-card">
+            <div class="surface-header">
+                <div>
+                    <h2 class="surface-title">@T.Pick("Enrollment eligibility", "Điều kiện đăng ký")</h2>
+                    <div class="surface-subtitle">@T.Pick("Department match, seat availability, and minimum GPA", "Đúng khoa, còn chỗ trống và đủ điểm GPA tối thiểu")</div>
+                </div>
+            </div>
+            @if (Model.RuleEvaluations.Count == 0)
+            {
+                <div class="surface-body">
+                    <p style="margin: 0; color: var(--text-secondary); font-size: 14px;">
+                        @T.Pick("Select a course to check enrollment eligibility.", "Chọn khóa học để xem kết quả kiểm tra điều kiện đăng ký.")
+                    </p>
+                </div>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>@T.Pick("Condition", "Điều kiện")</th>
+                                <th>@T.Pick("Status", "Kết quả")</th>
+                                <th>@T.Pick("Details", "Chi tiết")</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var r in Model.RuleEvaluations)
+                            {
+                                <tr>
+                                    <td style="font-weight: 500;">@FormatConditionLabel(r.RuleName)</td>
+                                    <td>
+                                        <span class="status-chip @(r.IsEligible ? "status-pass" : "status-fail")">
+                                            @(r.IsEligible ? T.Pick("Eligible", "Đạt") : T.Pick("Not met", "Chưa đạt"))
+                                        </span>
+                                    </td>
+                                    <td style="color: var(--text-secondary);">@r.Reason</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    </div>
+}
+
+<section class="surface-card" style="margin-top: @(isWindowOpen ? "var(--space-6)" : "0");">
+    <div class="surface-header">
+        <div>
+            <h2 class="surface-title">@(Model.IsStudentMode ? T.Pick("My active enrollments", "Các khóa học tôi đang theo học") : T.Pick("Recorded enrollments", "Danh sách đăng ký đã lưu"))</h2>
+            <div class="surface-subtitle">@Model.Enrollments.Count @T.Pick("enrollment record(s)", "lượt đăng ký")</div>
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>@T.Pick("Student ID", "Mã SV")</th>
+                    <th>@T.Pick("Course code", "Mã khóa học")</th>
+                    <th>@T.Pick("Course title", "Tên khóa học")</th>
+                    <th>@T.Pick("Status", "Trạng thái")</th>
+                    <th>@T.Pick("Enrolled (GMT+7)", "Thời gian đăng ký (GMT+7)")</th>
+                    @if (isWindowOpen)
+                    {
+                        <th class="col-actions">@T.Pick("Actions", "Thao tác")</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Enrollments.Count == 0)
+                {
+                    <tr>
+                        <td colspan="@(isWindowOpen ? 6 : 5)" class="empty-cell">@T.Pick("No enrollments recorded yet.", "Chưa có lượt đăng ký khóa học nào.")</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var e in Model.Enrollments)
+                    {
+                        Model.CourseTitles.TryGetValue(e.CourseCode, out var title);
+                        <tr>
+                            <td><span class="code-tag">@e.StudentId</span></td>
+                            <td><span class="code-tag">@e.CourseCode</span></td>
+                            <td style="font-weight: 500;">@(title ?? e.CourseCode)</td>
+                            <td><span class="status-chip status-pass">@(e.Status == "Enrolled" ? T.Pick("Enrolled", "Đã đăng ký") : e.Status)</span></td>
+                            <td class="mono-num" style="color: var(--text-secondary);">@TimeFormatHelper.FormatDateTime(e.EnrolledAt)</td>
+                            @if (isWindowOpen)
+                            {
+                                <td class="col-actions">
+                                    <form asp-action="Drop" method="post" style="display: inline;"
+                                          data-confirm-title="@T.Pick("Drop course enrollment?", "Hủy đăng ký khóa học?")"
+                                          data-confirm-body="@T.Format("Remove student {0} from course {1} ({2})? The seat will be released and a notice email will be sent to the student.", "Hủy đăng ký khóa học {1} ({2}) của sinh viên {0}? Sĩ số lớp sẽ được hoàn lại và hệ thống sẽ gửi email thông báo cho sinh viên.", e.StudentId, e.CourseCode, title ?? e.CourseCode)"
+                                          data-confirm-action="@T.Pick("Drop course", "Hủy đăng ký")"
+                                          data-confirm-variant="danger">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="studentId" value="@e.StudentId" />
+                                        <input type="hidden" name="courseCode" value="@e.CourseCode" />
+                                        <button type="submit" class="btn-ui btn-danger-ui btn-sm-ui">@T.Pick("Drop", "Hủy khóa học")</button>
+                                    </form>
+                                </td>
+                            }
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@section Scripts {
+<script>
+    (function () {
+        const filterInput = document.getElementById('enrollStudentFilter');
+        const select = document.getElementById('studentSelect');
+        if (filterInput && select) {
+            const allOptions = Array.from(select.options).map(o => ({ value: o.value, text: o.text }));
+            filterInput.addEventListener('input', function () {
+                const q = filterInput.value.trim().toLowerCase();
+                const current = select.value;
+                select.innerHTML = '';
+                let matched = 0;
+                for (const opt of allOptions) {
+                    if (!q || opt.text.toLowerCase().includes(q)) {
+                        const el = document.createElement('option');
+                        el.value = opt.value;
+                        el.text = opt.text;
+                        if (opt.value === current) el.selected = true;
+                        select.appendChild(el);
+                        if (++matched >= 200) break;
+                    }
+                }
+            });
+        }
+
+        const overrideCb = document.getElementById('allowOverrideCheckbox');
+        const overrideWrap = document.getElementById('overrideReasonWrap');
+        const overrideInput = document.getElementById('overrideReasonInput');
+        if (overrideCb && overrideWrap && overrideInput) {
+            function syncOverride() {
+                overrideWrap.style.display = overrideCb.checked ? 'block' : 'none';
+                overrideInput.required = overrideCb.checked;
+            }
+            overrideCb.addEventListener('change', syncOverride);
+            syncOverride();
+        }
+    })();
+</script>
+}

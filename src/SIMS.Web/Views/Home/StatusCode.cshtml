@@ -1,0 +1,42 @@
+@model int
+@{
+    Layout = "_AuthLayout";
+    var is404 = Model == 404;
+    var is403 = Model == 403;
+    var is405 = Model == 405;
+    ViewData["Title"] = is404
+        ? T.Pick("Page not found", "Không tìm thấy trang")
+        : is403
+            ? T.Pick("Access denied", "Không có quyền truy cập")
+            : T.Pick("Request error", "Lỗi yêu cầu");
+}
+
+<section class="auth-card">
+    <div class="auth-card-header">
+        <span class="status-chip status-fail" style="margin-bottom: var(--space-3);">
+            @Model @(is404 ? T.Pick("Not Found", "Không tìm thấy") : is403 ? T.Pick("Forbidden", "Từ chối truy cập") : is405 ? T.Pick("Method Not Allowed", "Phương thức không hợp lệ") : T.Pick("Error", "Lỗi"))
+        </span>
+        <h1 class="auth-title">
+            @(is404
+                ? T.Pick("Page not found", "Không tìm thấy trang")
+                : is403
+                    ? T.Pick("Access denied", "Không có quyền truy cập")
+                    : T.Pick("Request could not be processed", "Không thể xử lý yêu cầu"))
+        </h1>
+        <p class="auth-subtitle">
+            @(is404
+                ? T.Pick("The page you requested does not exist or has been removed.", "Trang bạn yêu cầu không tồn tại hoặc đã bị gỡ bỏ khỏi hệ thống.")
+                : is403
+                    ? T.Pick("Your current account role does not have permission to open this resource.", "Vai trò tài khoản hiện tại của bạn không được phép mở trang này.")
+                    : T.Pick("Please verify the address or return to your workspace.", "Vui lòng kiểm tra lại đường dẫn hoặc quay về không gian làm việc."))
+        </p>
+    </div>
+
+    <div class="form-actions" style="justify-content: flex-start; border-top: 0; padding-top: 0;">
+        <a asp-controller="Dashboard" asp-action="Index" class="btn-ui btn-primary-ui">
+            <i data-lucide="layout-dashboard"></i>
+            <span>@T.Pick("Go to dashboard", "Về bảng điều khiển")</span>
+        </a>
+        <a asp-controller="Account" asp-action="Login" class="btn-ui btn-secondary-ui">@T.Pick("Sign in", "Đăng nhập")</a>
+    </div>
+</section>

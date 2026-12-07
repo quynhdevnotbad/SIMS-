@@ -1,0 +1,110 @@
+@model StudentTranscriptDto
+@{
+    ViewData["Title"] = T.Format("Transcript {0}", "Bảng điểm {0}", Model.StudentId);
+    var groupedBySemester = Model.Grades
+        .GroupBy(g => g.Semester)
+        .OrderByDescending(g => g.Key)
+        .ToList();
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@T.Pick("Academic transcript", "Bảng điểm học tập")</h1>
+        <p class="page-subtitle">
+            @T.Pick("Official course grades for", "Kết quả khóa học chính thức của") <strong>@Model.FullName</strong> (<span class="code-tag">@Model.StudentId</span>, <span class="code-tag">@Model.DepartmentId</span>)
+        </p>
+    </div>
+    <div class="header-actions">
+        <a asp-controller="Students" asp-action="Details" asp-route-id="@Model.StudentId" class="btn-ui btn-secondary-ui">@T.Pick("Student profile", "Hồ sơ sinh viên")</a>
+        <a asp-controller="Dashboard" asp-action="Index" class="btn-ui btn-primary-ui">@T.Pick("Dashboard", "Bảng điều khiển")</a>
+    </div>
+</div>
+
+<section class="stats-grid" aria-label="@T.Pick("Transcript summary", "Tổng kết bảng điểm")">
+    <div class="stat-card">
+        <div class="stat-label">@T.Pick("Calculated GPA", "GPA tích lũy")</div>
+        <div class="stat-value is-accent">@Model.CalculatedGpa.ToString("F2")</div>
+        <div class="stat-meta">
+            <span>@T.Pick("Credit-weighted (4.0 scale)", "Trung bình theo tín chỉ (thang 4.0)")</span>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-label">@T.Pick("Graded courses", "Số khóa học đã có điểm")</div>
+        <div class="stat-value">@Model.Grades.Count</div>
+        <div class="stat-meta">
+            <span>@groupedBySemester.Count @T.Pick("semester(s)", "học kỳ")</span>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-label">@T.Pick("Completed credits", "Tín chỉ tích lũy")</div>
+        <div class="stat-value">@Model.TotalCredits</div>
+        <div class="stat-meta">
+            <span>@T.Pick("Accumulated total", "Tổng số tín chỉ")</span>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-label">@T.Pick("Standing", "Xếp loại học lực")</div>
+        <div class="stat-value" style="font-size: 18px; padding-top: 8px;">@(Model.CalculatedGpa >= 3.5 ? T.Pick("Honors", "Xuất sắc") : Model.CalculatedGpa >= 2.0 ? T.Pick("Good standing", "Đạt chuẩn") : T.Pick("Probation", "Cảnh báo"))</div>
+        <div class="stat-meta">
+            <span>@T.Pick("Minimum 2.0 required", "Yêu cầu tối thiểu 2.0")</span>
+        </div>
+    </div>
+</section>
+
+@if (groupedBySemester.Count == 0)
+{
+    <section class="surface-card">
+        <div class="surface-body" style="color: var(--text-muted); font-size: 13px;">
+            @T.Pick("No course grades have been recorded for this student yet.", "Chưa có điểm khóa học nào được ghi nhận cho sinh viên này.")
+        </div>
+    </section>
+}
+else
+{
+    foreach (var semGroup in groupedBySemester)
+    {
+        var semCredits = semGroup.Sum(x => x.Credits);
+        var semGpa = SIMS.Infrastructure.Grading.GradeScale.CalculateWeightedGpa(semGroup.Select(x => (x.GradePoints, x.Credits)));
+        <section class="surface-card" style="margin-bottom: var(--space-5);">
+            <div class="surface-header">
+                <div>
+                    <h2 class="surface-title">@T.Pick("Semester", "Học kỳ") @semGroup.Key</h2>
+                    <div class="surface-subtitle">@semGroup.Count() @T.Pick("course(s)", "khóa học") &middot; @semCredits @T.Pick("credits", "tín chỉ") &middot; @T.Pick("Term GPA", "GPA học kỳ") @semGpa.ToString("F2")</div>
+                </div>
+            </div>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>@T.Pick("Course code", "Mã khóa học")</th>
+                            <th>@T.Pick("Course title", "Tên khóa học")</th>
+                            <th class="col-num">@T.Pick("Credits", "Tín chỉ")</th>
+                            <th class="col-num">@T.Pick("Score (0-100)", "Điểm (0-100)")</th>
+                            <th>@T.Pick("Letter", "Điểm chữ")</th>
+                            <th class="col-num">@T.Pick("Points", "Hệ 4.0")</th>
+                            <th>@T.Pick("Remarks", "Nhận xét")</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var g in semGroup)
+                        {
+                            var chipClass = g.GradePoints >= 3.0 ? "status-pass" : g.GradePoints >= 2.0 ? "status-warn" : "status-fail";
+                            <tr>
+                                <td><span class="code-tag">@g.CourseCode</span></td>
+                                <td style="font-weight: 500;">@g.CourseTitle</td>
+                                <td class="col-num">@g.Credits</td>
+                                <td class="col-num">@g.NumericScore.ToString("F1")</td>
+                                <td><span class="status-chip @chipClass mono-num">@g.LetterGrade</span></td>
+                                <td class="col-num">@g.GradePoints.ToString("F1")</td>
+                                <td style="font-size: 13px; color: var(--text-secondary);">@(string.IsNullOrWhiteSpace(g.Remarks) ? "-" : g.Remarks)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+}

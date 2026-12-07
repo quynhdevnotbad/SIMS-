@@ -1,0 +1,3 @@
+CourseCode,Title,Credits,DepartmentId,MaxCapacity,CurrentEnrollment
+PROG101,Unit 20: Applied Programming and Design Principles,4,DEP_COMPUTING,2,2
+BUS201,Business Management Principles,3,DEP_BUSINESS,30,0

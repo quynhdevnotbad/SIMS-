@@ -1,0 +1,221 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+    var totalSeats = Model.Courses.Sum(c => c.MaxCapacity);
+    var filledSeats = Model.Courses.Sum(c => c.CurrentEnrollment);
+    var occupancyPct = totalSeats > 0 ? Math.Round((double)filledSeats / totalSeats * 100, 1) : 0;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Academic operations</h1>
+        <p class="page-subtitle">
+            Academic overview for students, courses, enrollments, and activity history
+        </p>
+    </div>
+    <div class="header-actions">
+        <a asp-controller="Students" asp-action="Create" class="btn-ui btn-primary-ui">
+            <i data-lucide="user-plus"></i>
+            <span>Register student</span>
+        </a>
+        <a asp-controller="Enrollments" asp-action="Index" class="btn-ui btn-secondary-ui">
+            <i data-lucide="clipboard-check"></i>
+            <span>Enroll student</span>
+        </a>
+    </div>
+</div>
+
+<section class="stats-grid" aria-label="Summary metrics">
+    <div class="stat-card">
+        <div class="stat-label">Registered students</div>
+        <div class="stat-value is-accent">@Model.StudentCount</div>
+        <div class="stat-meta">
+            <span>Active roster</span>
+            <a asp-controller="Students" asp-action="Index">View all</a>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-label">Open courses</div>
+        <div class="stat-value">@Model.CourseCount</div>
+        <div class="stat-meta">
+            <span class="mono-num">@filledSeats / @totalSeats seats (@occupancyPct%)</span>
+            <a asp-controller="Courses" asp-action="Index">Catalog</a>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-label">Enrollments recorded</div>
+        <div class="stat-value">@Model.EnrollmentCount</div>
+        <div class="stat-meta">
+            <span>Eligibility verified</span>
+            <a asp-controller="Enrollments" asp-action="Index">Manage</a>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-label">Activity log entries</div>
+        <div class="stat-value">@Model.AuditLogCount</div>
+        <div class="stat-meta">
+            <span>Recent records</span>
+            <a asp-controller="AuditLog" asp-action="Index">Inspect</a>
+        </div>
+    </div>
+</section>
+
+<div class="split-main">
+    <section class="surface-card">
+        <div class="surface-header">
+            <div>
+                <h2 class="surface-title">Course seat utilization</h2>
+                <div class="surface-subtitle">Enrolled seats compared against maximum class capacity</div>
+            </div>
+            <a asp-controller="Courses" asp-action="Index" class="btn-ui btn-secondary-ui btn-sm-ui">Manage courses</a>
+        </div>
+        <div class="surface-body">
+            <div class="chart-container">
+                <canvas id="courseCapacityChart" aria-label="Course capacity bar chart" role="img"></canvas>
+            </div>
+        </div>
+    </section>
+
+    <section class="surface-card">
+        <div class="surface-header">
+            <div>
+                <h2 class="surface-title">Recent activity</h2>
+                <div class="surface-subtitle">Latest academic events</div>
+            </div>
+            <a asp-controller="AuditLog" asp-action="Index" class="btn-ui btn-secondary-ui btn-sm-ui">Full log</a>
+        </div>
+        <ul class="feed-list">
+            @if (Model.RecentAudits.Count == 0)
+            {
+                <li class="feed-item feed-detail">No enrollment events recorded yet.</li>
+            }
+            @foreach (var log in Model.RecentAudits)
+            {
+                <li class="feed-item">
+                    <div class="feed-head">
+                        <span>
+                            <span class="code-tag">@log.StudentId</span>
+                            <span style="color: var(--text-muted); margin: 0 4px;">to</span>
+                            <span class="code-tag">@log.CourseCode</span>
+                        </span>
+                        <span class="feed-time">@log.Timestamp.ToString("yyyy-MM-dd HH:mm")</span>
+                    </div>
+                    <div class="feed-detail">@log.Details</div>
+                </li>
+            }
+        </ul>
+    </section>
+</div>
+
+<section class="surface-card">
+    <div class="surface-header">
+        <div>
+            <h2 class="surface-title">Course catalog status</h2>
+            <div class="surface-subtitle">Current seat counts persisted in database</div>
+        </div>
+        <a asp-controller="Imports" asp-action="Index" class="btn-ui btn-secondary-ui btn-sm-ui">
+            <i data-lucide="upload"></i>
+            <span>Import CSV</span>
+        </a>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Course title</th>
+                    <th>Department</th>
+                    <th class="col-num">Credits</th>
+                    <th class="col-num">Seats</th>
+                    <th class="col-actions">Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var c in Model.Courses)
+                {
+                    <tr>
+                        <td><span class="code-tag">@c.CourseCode</span></td>
+                        <td>@c.Title</td>
+                        <td><span class="code-tag">@c.DepartmentId</span></td>
+                        <td class="col-num">@c.Credits</td>
+                        <td class="col-num">@c.CurrentEnrollment / @c.MaxCapacity</td>
+                        <td class="col-actions">
+                            <span class="status-chip @(c.HasCapacity ? "status-pass" : "status-fail")">
+                                @(c.HasCapacity ? "Open" : "Full")
+                            </span>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script>
+        (function () {
+            const labels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Courses.Select(c => c.CourseCode)));
+            const enrolled = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Courses.Select(c => c.CurrentEnrollment)));
+            const remaining = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Courses.Select(c => Math.Max(0, c.MaxCapacity - c.CurrentEnrollment))));
+
+            const ctx = document.getElementById('courseCapacityChart');
+            if (!ctx || !window.Chart) return;
+
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Enrolled',
+                            data: enrolled,
+                            backgroundColor: '#0F766E',
+                            borderRadius: 4,
+                            barThickness: 32
+                        },
+                        {
+                            label: 'Open seats',
+                            data: remaining,
+                            backgroundColor: '#E5DDD0',
+                            borderRadius: 4,
+                            barThickness: 32
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            align: 'end',
+                            labels: {
+                                boxWidth: 10,
+                                usePointStyle: true,
+                                color: '#5E554A',
+                                font: { family: "'IBM Plex Sans', sans-serif", size: 12 }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            stacked: true,
+                            grid: { display: false },
+                            ticks: { color: '#5E554A', font: { family: "'IBM Plex Mono', monospace", size: 12 } }
+                        },
+                        y: {
+                            stacked: true,
+                            beginAtZero: true,
+                            grid: { color: 'rgba(31, 27, 22, 0.08)' },
+                            ticks: { stepSize: 5, color: '#7B7266', font: { family: "'IBM Plex Mono', monospace", size: 12 } }
+                        }
+                    }
+                }
+            });
+        })();
+    </script>
+}

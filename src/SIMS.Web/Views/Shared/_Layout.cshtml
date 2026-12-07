@@ -1,0 +1,325 @@
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment HostEnv
+@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "Dashboard";
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "Index";
+    string NavClass(string ctrl, string? action = null) =>
+        string.Equals(currentController, ctrl, StringComparison.OrdinalIgnoreCase) &&
+        (action == null || string.Equals(currentAction, action, StringComparison.OrdinalIgnoreCase))
+            ? "nav-item-link is-active"
+            : "nav-item-link";
+
+    var isAdmin = User.IsInRole(SimsRoles.Admin);
+    var isTeacher = User.IsInRole(SimsRoles.Teacher) && !isAdmin;
+    var isStudent = User.IsInRole(SimsRoles.Student) && !isAdmin;
+    var roleLabel = isAdmin
+        ? T.Pick("Admin", "Quản trị")
+        : isTeacher
+            ? T.Pick("Teacher", "Giảng viên")
+            : T.Pick("Student", "Sinh viên");
+    var userEmail = User.Identity?.Name ?? "user";
+}
+<!DOCTYPE html>
+<html lang="@T.CurrentLanguage" style="color-scheme: only light;">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="only light" />
+    <meta name="theme-color" content="#F7F4EE" />
+    <meta name="darkreader-lock" />
+    <title>@ViewData["Title"] | SIMS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/tokens.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <a class="skip-link" href="#mainContent">@T.Pick("Skip to main content", "Chuyển đến nội dung chính")</a>
+    <div class="app-shell">
+        <aside class="app-sidebar" id="appSidebar" aria-label="@T.Pick("Primary navigation", "Điều hướng chính")">
+            <a class="brand-lockup" asp-controller="Dashboard" asp-action="Index">
+                <span class="brand-mark" aria-hidden="true">S</span>
+                <span>
+                    <span class="brand-name">SIMS</span>
+                    <span class="brand-sub">@T.Format("{0} workspace", "Không gian {0}", roleLabel)</span>
+                </span>
+            </a>
+
+            @if (isAdmin)
+            {
+                <div class="nav-section-label">@T.Pick("Records", "Hồ sơ & Danh mục")</div>
+                <ul class="nav-list">
+                    <li>
+                        <a class="@NavClass("Dashboard")" asp-controller="Dashboard" asp-action="Index">
+                            <i data-lucide="layout-dashboard"></i>
+                            <span>@T.Pick("Dashboard", "Bảng điều khiển")</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="@NavClass("Students")" asp-controller="Students" asp-action="Index">
+                            <i data-lucide="users"></i>
+                            <span>@T.Pick("Students", "Sinh viên")</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="@NavClass("Courses")" asp-controller="Courses" asp-action="Index">
+                            <i data-lucide="book-open"></i>
+                            <span>@T.Pick("Courses", "Khóa học")</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="@NavClass("Departments")" asp-controller="Departments" asp-action="Index">
+                            <i data-lucide="building-2"></i>
+                            <span>@T.Pick("Departments", "Khoa")</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="@NavClass("Teachers")" asp-controller="Teachers" asp-action="Index">
+                            <i data-lucide="graduation-cap"></i>
+                            <span>@T.Pick("Teachers", "Giảng viên")</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="@NavClass("Users")" asp-controller="Users" asp-action="Index">
+                            <i data-lucide="shield"></i>
+                            <span>@T.Pick("Users", "Tài khoản")</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="@NavClass("Enrollments")" asp-controller="Enrollments" asp-action="Index">
+                            <i data-lucide="clipboard-check"></i>
+                            <span>@T.Pick("Enrollments", "Đăng ký khóa học")</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="@NavClass("RegistrationPeriods")" asp-controller="RegistrationPeriods" asp-action="Index">
+                            <i data-lucide="calendar-range"></i>
+                            <span>@T.Pick("Registration periods", "Đợt đăng ký")</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="@NavClass("Grades")" asp-controller="Grades" asp-action="Index">
+                            <i data-lucide="award"></i>
+                            <span>@T.Pick("Grades", "Bảng điểm")</span>
+                        </a>
+                    </li>
+                </ul>
+
+                <div class="nav-section-label">@T.Pick("Operations", "Vận hành")</div>
+                <ul class="nav-list">
+                    <li>
+                        <a class="@NavClass("Emails")" asp-controller="Emails" asp-action="Index">
+                            <i data-lucide="mail"></i>
+                            <span>@T.Pick("Email outbox", "Lịch sử email")</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="@NavClass("Announcements")" asp-controller="Announcements" asp-action="Index">
+                            <i data-lucide="megaphone"></i>
+                            <span>@T.Pick("Announcements", "Thông báo chung")</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="@NavClass("Imports")" asp-controller="Imports" asp-action="Index">
+                            <i data-lucide="upload"></i>
+                            <span>@T.Pick("Import CSV", "Nhập CSV")</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="@NavClass("AuditLog")" asp-controller="AuditLog" asp-action="Index">
+                            <i data-lucide="file-clock"></i>
+                            <span>@T.Pick("Activity log", "Nhật ký hoạt động")</span>
+                        </a>
+                    </li>
+                </ul>
+
+                <details class="nav-system-tools" @(currentController == "Benchmark" ? "open" : "")>
+                    <summary class="nav-section-label" style="cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between;">
+                        <span>@T.Pick("System tools", "Công cụ hệ thống")</span>
+                        <i data-lucide="chevron-down" style="width: 13px; height: 13px;"></i>
+                    </summary>
+                    <ul class="nav-list">
+                        <li>
+                            <a class="@NavClass("Benchmark")" asp-controller="Benchmark" asp-action="Index">
+                                <i data-lucide="gauge"></i>
+                                <span>@T.Pick("Performance check", "Kiểm tra hiệu năng")</span>
+                            </a>
+                        </li>
+                        @if (HostEnv.IsDevelopment())
+                        {
+                            <li>
+                                <a class="nav-item-link" href="/swagger" target="_blank" rel="noopener">
+                                    <i data-lucide="braces"></i>
+                                    <span>@T.Pick("API documentation", "Tài liệu API")</span>
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                </details>
+            }
+            else if (isTeacher)
+            {
+                <div class="nav-section-label">@T.Pick("Teaching", "Giảng dạy")</div>
+                <ul class="nav-list">
+                    <li>
+                        <a class="@NavClass("Dashboard")" asp-controller="Dashboard" asp-action="Index">
+                            <i data-lucide="layout-dashboard"></i>
+                            <span>@T.Pick("Dashboard", "Bảng điều khiển")</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="@NavClass("Courses")" asp-controller="Courses" asp-action="Index">
+                            <i data-lucide="book-open"></i>
+                            <span>@T.Pick("My courses", "Khóa học phụ trách")</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="@NavClass("Students")" asp-controller="Students" asp-action="Index">
+                            <i data-lucide="users"></i>
+                            <span>@T.Pick("Enrolled students", "Sinh viên theo lớp")</span>
+                        </a>
+                    </li>
+                </ul>
+            }
+            else
+            {
+                <div class="nav-section-label">@T.Pick("Academic", "Học tập")</div>
+                <ul class="nav-list">
+                    <li>
+                        <a class="@NavClass("Dashboard")" asp-controller="Dashboard" asp-action="Index">
+                            <i data-lucide="layout-dashboard"></i>
+                            <span>@T.Pick("Dashboard", "Bảng điều khiển")</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="@NavClass("Students")" asp-controller="Students" asp-action="MyProfile">
+                            <i data-lucide="user"></i>
+                            <span>@T.Pick("My profile", "Hồ sơ cá nhân")</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="@NavClass("Courses")" asp-controller="Courses" asp-action="Index">
+                            <i data-lucide="book-open"></i>
+                            <span>@T.Pick("Course catalog", "Danh mục khóa học")</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="@NavClass("Enrollments")" asp-controller="Enrollments" asp-action="Index">
+                            <i data-lucide="clipboard-check"></i>
+                            <span>@T.Pick("My enrollments", "Đăng ký khóa học")</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="@NavClass("Grades")" asp-controller="Grades" asp-action="Transcript">
+                            <i data-lucide="award"></i>
+                            <span>@T.Pick("My transcript", "Bảng điểm cá nhân")</span>
+                        </a>
+                    </li>
+                </ul>
+            }
+
+            @await Component.InvokeAsync("SidebarUserCard")
+        </aside>
+
+        <div class="app-main">
+            <header class="app-topbar">
+                <div class="topbar-left">
+                    <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="@T.Pick("Toggle navigation", "Mở menu điều hướng")">
+                        <i data-lucide="menu"></i>
+                    </button>
+                    <nav class="breadcrumb-trail" aria-label="@T.Pick("Breadcrumb", "Đường dẫn")">
+                        <span>SIMS</span>
+                        <span>/</span>
+                        <strong>@(ViewData["Title"] ?? T.Pick("Dashboard", "Bảng điều khiển"))</strong>
+                    </nav>
+                </div>
+                <div style="display: flex; align-items: center; gap: var(--space-2);">
+                    <span class="code-tag">@userEmail</span>
+                    @{
+                        ViewData["LangSwitcherId"] = "topbarLangSwitcher";
+                    }
+                    <partial name="_LanguageSwitcher" />
+                </div>
+            </header>
+
+            <main id="mainContent" tabindex="-1" class="app-content">
+                @if (TempData["OneTimeCredentialNotice"] != null)
+                {
+                    <div class="notice-banner notice-pass" role="status" aria-live="polite" style="border-width: 2px;">
+                        <i data-lucide="key-round"></i>
+                        <div style="display: flex; flex-direction: column; gap: 4px;">
+                            <strong style="font-size: 13px;">@T.Pick("One-time account credential (will not be shown again after leaving this page)", "Thông tin mật khẩu hiển thị duy nhất một lần (không lưu dạng rõ)")</strong>
+                            <span class="mono-num" style="word-break: break-all;">@TempData["OneTimeCredentialNotice"]</span>
+                        </div>
+                    </div>
+                }
+                @if (TempData["SuccessMessage"] != null)
+                {
+                    <div class="notice-banner notice-pass" role="status" aria-live="polite">
+                        <i data-lucide="check-circle-2"></i>
+                        <span>@TempData["SuccessMessage"]</span>
+                    </div>
+                }
+                @if (TempData["ErrorMessage"] != null)
+                {
+                    <div class="notice-banner notice-fail" role="alert" aria-live="assertive">
+                        <i data-lucide="alert-circle"></i>
+                        <span>@TempData["ErrorMessage"]</span>
+                    </div>
+                }
+
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+    <partial name="_ConfirmModal" />
+
+    <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+    <script src="~/js/sims-ui.js" asp-append-version="true"></script>
+    <script>
+        if (window.lucide) {
+            lucide.createIcons();
+        }
+        (function () {
+            const btn = document.getElementById('mobileMenuBtn');
+            const sidebar = document.getElementById('appSidebar');
+            const backdrop = document.getElementById('sidebarBackdrop');
+            function toggle() {
+                sidebar.classList.toggle('is-open');
+                backdrop.classList.toggle('is-open');
+            }
+            if (btn && sidebar && backdrop) {
+                btn.addEventListener('click', toggle);
+                backdrop.addEventListener('click', toggle);
+            }
+
+            function closeAllLang(except) {
+                document.querySelectorAll('[data-lang-switcher]').forEach(function (el) {
+                    if (el === except) return;
+                    el.classList.remove('is-open');
+                    const trigger = el.querySelector('.lang-trigger');
+                    if (trigger) trigger.setAttribute('aria-expanded', 'false');
+                });
+            }
+            document.querySelectorAll('[data-lang-switcher]').forEach(function (switcher) {
+                const trigger = switcher.querySelector('.lang-trigger');
+                if (!trigger) return;
+                trigger.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    const willOpen = !switcher.classList.contains('is-open');
+                    closeAllLang(switcher);
+                    switcher.classList.toggle('is-open', willOpen);
+                    trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+                });
+            });
+            document.addEventListener('click', function () { closeAllLang(null); });
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') closeAllLang(null);
+            });
+        })();
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

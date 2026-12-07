@@ -1,0 +1,45 @@
+@model DepartmentFormViewModel
+@{
+    ViewData["Title"] = T.Pick("Edit department", "Chỉnh sửa khoa");
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@T.Pick("Edit department", "Chỉnh sửa khoa")</h1>
+        <p class="page-subtitle">@T.Pick("Updating department", "Đang cập nhật khoa") <span class="code-tag">@Model.DepartmentId</span></p>
+    </div>
+    <div class="header-actions">
+        <a asp-action="Index" class="btn-ui btn-secondary-ui">@T.Pick("Back to list", "Về danh sách")</a>
+    </div>
+</div>
+
+<section class="surface-card form-card">
+    <div class="surface-body">
+        <form asp-action="Edit" method="post" class="form-stack">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+
+            <div>
+                <label asp-for="DepartmentId" class="field-label">@T.Pick("Department ID", "Mã khoa")</label>
+                <input asp-for="DepartmentId" class="form-control-ui mono-num" readonly />
+            </div>
+
+            <div>
+                <label asp-for="Name" class="field-label">@T.Pick("Department name", "Tên khoa")</label>
+                <input asp-for="Name" class="form-control-ui" />
+                <span asp-validation-for="Name" class="field-error"></span>
+            </div>
+
+            <div>
+                <label asp-for="Description" class="field-label">@T.Pick("Description (optional)", "Mô tả (tùy chọn)")</label>
+                <input asp-for="Description" class="form-control-ui" />
+                <span asp-validation-for="Description" class="field-error"></span>
+            </div>
+
+            <div class="form-actions">
+                <a asp-action="Index" class="btn-ui btn-secondary-ui">@T.Pick("Cancel", "Hủy")</a>
+                <button type="submit" class="btn-ui btn-primary-ui">@T.Pick("Save changes", "Lưu thay đổi")</button>
+            </div>
+        </form>
+    </div>
+</section>

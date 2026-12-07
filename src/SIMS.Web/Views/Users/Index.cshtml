@@ -1,0 +1,129 @@
+@model UserManagementViewModel
+@{
+    ViewData["Title"] = T.Pick("User accounts", "Tài khoản người dùng");
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@T.Pick("User accounts", "Quản lý tài khoản")</h1>
+        <p class="page-subtitle">@Model.Users.Count @T.Pick("registered user account(s); only administrators can manage roles, passwords, or lock access", "tài khoản người dùng; chỉ quản trị viên được phép đổi vai trò, đặt lại mật khẩu hoặc khóa tài khoản")</p>
+    </div>
+</div>
+
+<section class="surface-card">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>@T.Pick("Full name", "Họ và tên")</th>
+                    <th>Email</th>
+                    <th>@T.Pick("Linked record", "Hồ sơ liên kết")</th>
+                    <th>@T.Pick("Status", "Trạng thái")</th>
+                    <th>@T.Pick("Role", "Vai trò")</th>
+                    <th class="col-actions">@T.Pick("Access control", "Kiểm soát truy cập")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var u in Model.Users)
+                {
+                    var isSelf = u.Id == Model.CurrentAdminUserId;
+                    var parts = u.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    var initials = parts.Length >= 2 ? $"{parts[0][0]}{parts[^1][0]}".ToUpperInvariant() : (u.FullName.Length >= 2 ? u.FullName[..2].ToUpperInvariant() : "U");
+                    <tr>
+                        <td>
+                            <div class="person-cell">
+                                <span class="avatar-monogram" aria-hidden="true">@initials</span>
+                                <span style="font-weight: 500;">@u.FullName</span>
+                            </div>
+                        </td>
+                        <td style="color: var(--text-secondary);">@u.Email</td>
+                        <td>
+                            @if (!string.IsNullOrWhiteSpace(u.LinkedStudentId))
+                            {
+                                <span class="code-tag">@u.LinkedStudentId</span>
+                            }
+                            else if (!string.IsNullOrWhiteSpace(u.LinkedTeacherId))
+                            {
+                                <span class="code-tag">@u.LinkedTeacherId</span>
+                            }
+                            else
+                            {
+                                <span style="color: var(--text-muted); font-size: 12px;">@T.Pick("System", "Hệ thống")</span>
+                            }
+                        </td>
+                        <td>
+                            <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+                                <span class="status-chip @(u.IsLockedOut ? "status-fail" : "status-pass")">
+                                    @(u.IsLockedOut ? T.Pick("Locked", "Đang khóa") : T.Pick("Active", "Hoạt động"))
+                                </span>
+                                @if (u.MustChangePassword)
+                                {
+                                    <span class="status-chip status-neutral" title="@T.Pick("User must set a new password on next password login", "Người dùng bắt buộc đổi mật khẩu ở lần đăng nhập kế tiếp")">
+                                        @T.Pick("Must change pw", "Chờ đổi MK")
+                                    </span>
+                                }
+                            </div>
+                        </td>
+                        <td>
+                            @if (isSelf)
+                            {
+                                <span class="status-chip status-neutral">@u.Role (@T.Pick("You", "Bạn"))</span>
+                            }
+                            else
+                            {
+                                <form asp-action="ChangeRole" method="post" class="inline-role-form">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="userId" value="@u.Id" />
+                                    <select name="newRole" class="form-select-ui" aria-label="@T.Pick("Role for", "Vai trò cho") @u.Email">
+                                        @foreach (var r in SimsRoles.All)
+                                        {
+                                            <option value="@r" selected="@(u.Role == r)">@r</option>
+                                        }
+                                    </select>
+                                    <button type="submit" class="btn-ui btn-secondary-ui btn-sm-ui">@T.Pick("Apply", "Áp dụng")</button>
+                                </form>
+                            }
+                        </td>
+                        <td class="col-actions">
+                            @if (!isSelf)
+                            {
+                                <div style="display: inline-flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end;">
+                                    <form asp-action="ResetPassword" method="post" style="display: inline;"
+                                          data-confirm-title="@T.Pick("Reset account password?", "Đặt lại mật khẩu tài khoản?")"
+                                          data-confirm-body="@T.Format("Generate a new temporary password for {0} ({1})? Their current password will stop working immediately and they will be required to change it on next sign-in.", "Tạo mật khẩu tạm mới cho {0} ({1})? Mật khẩu hiện tại sẽ hết hiệu lực ngay và người dùng buộc phải đổi mật khẩu ở lần đăng nhập kế tiếp.", u.FullName, u.Email)"
+                                          data-confirm-action="@T.Pick("Reset password", "Đặt lại mật khẩu")"
+                                          data-confirm-variant="danger">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="userId" value="@u.Id" />
+                                        <input type="hidden" name="deliveryMode" value="TempPassword" />
+                                        <button type="submit" class="btn-ui btn-secondary-ui btn-sm-ui" title="@T.Pick("Generate new temporary password and force change on login", "Đặt lại mật khẩu tạm mới và yêu cầu đổi khi đăng nhập")">
+                                            @T.Pick("Reset pw", "Đặt lại MK")
+                                        </button>
+                                    </form>
+                                    <form asp-action="ResendAccountInfo" method="post" style="display: inline;">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="userId" value="@u.Id" />
+                                        <button type="submit" class="btn-ui btn-secondary-ui btn-sm-ui" title="@T.Pick("Send 1-hour account setup link via email", "Gửi lại email hướng dẫn thiết lập tài khoản")">
+                                            @T.Pick("Resend email", "Gửi lại email")
+                                        </button>
+                                    </form>
+                                    <form asp-action="ToggleLock" method="post" style="display: inline;"
+                                          data-confirm-title="@(u.IsLockedOut ? T.Pick("Unlock account?", "Mở khóa tài khoản?") : T.Pick("Lock account?", "Khóa tài khoản?"))"
+                                          data-confirm-body="@(u.IsLockedOut ? T.Format("Restore sign-in access for {0} ({1})?", "Khôi phục quyền đăng nhập cho tài khoản {0} ({1})?", u.FullName, u.Email) : T.Format("Lock account {0} ({1})? This user will immediately lose access via both password and Google sign-in.", "Khóa tài khoản {0} ({1})? Người dùng sẽ bị chặn đăng nhập ngay lập tức bằng cả mật khẩu lẫn Google.", u.FullName, u.Email))"
+                                          data-confirm-action="@(u.IsLockedOut ? T.Pick("Unlock account", "Mở khóa tài khoản") : T.Pick("Lock account", "Khóa tài khoản"))"
+                                          data-confirm-variant="@(u.IsLockedOut ? "primary" : "danger")">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="userId" value="@u.Id" />
+                                        <button type="submit" class="btn-ui @(u.IsLockedOut ? "btn-secondary-ui" : "btn-danger-ui") btn-sm-ui">
+                                            @(u.IsLockedOut ? T.Pick("Unlock", "Mở khóa") : T.Pick("Lock", "Khóa"))
+                                        </button>
+                                    </form>
+                                </div>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

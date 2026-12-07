@@ -1,0 +1,95 @@
+@model List<TeacherRecord>
+@{
+    ViewData["Title"] = T.Pick("Teachers", "Giảng viên");
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@T.Pick("Teachers", "Danh sách giảng viên")</h1>
+        <p class="page-subtitle">@Model.Count @T.Pick("teacher(s) registered in faculty roster", "giảng viên trong danh sách đội ngũ")</p>
+    </div>
+    <div class="header-actions">
+        <a asp-action="Create" class="btn-ui btn-primary-ui">
+            <i data-lucide="user-plus"></i>
+            <span>@T.Pick("Add teacher", "Thêm giảng viên")</span>
+        </a>
+    </div>
+</div>
+
+<section class="surface-card">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>@T.Pick("Teacher ID", "Mã GV")</th>
+                    <th>@T.Pick("Full name", "Họ và tên")</th>
+                    <th>Email</th>
+                    <th>@T.Pick("Department", "Khoa")</th>
+                    <th>@T.Pick("Assigned courses", "Khóa học phụ trách")</th>
+                    <th class="col-actions">@T.Pick("Actions", "Thao tác")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr>
+                        <td colspan="6" class="empty-cell">@T.Pick("No teachers found.", "Chưa có giảng viên nào.")</td>
+                    </tr>
+                }
+                @foreach (var t in Model)
+                {
+                    var parts = t.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    var initials = parts.Length >= 2 ? $"{parts[0][0]}{parts[^1][0]}".ToUpperInvariant() : (t.FullName.Length >= 2 ? t.FullName[..2].ToUpperInvariant() : "T");
+                    <tr>
+                        <td><span class="code-tag">@t.TeacherId</span></td>
+                        <td>
+                            <div class="person-cell">
+                                <span class="avatar-monogram" aria-hidden="true">@initials</span>
+                                <span style="font-weight: 500;">@t.FullName</span>
+                            </div>
+                        </td>
+                        <td style="color: var(--text-secondary);">@t.Email</td>
+                        <td><span class="code-tag">@t.DepartmentId</span></td>
+                        <td>
+                            @if (t.Courses.Count == 0)
+                            {
+                                <span style="color: var(--text-muted); font-size: 13px;">@T.Pick("None assigned", "Chưa phân công")</span>
+                            }
+                            else
+                            {
+                                @foreach (var c in t.Courses.OrderBy(x => x.CourseCode))
+                                {
+                                    <span class="code-tag" style="margin-right: 4px;">@c.CourseCode</span>
+                                }
+                            }
+                        </td>
+                        <td class="col-actions">
+                            <div class="action-group">
+                                <a asp-action="Edit" asp-route-id="@t.TeacherId" class="btn-ui btn-secondary-ui btn-sm-ui">@T.Pick("Edit", "Sửa")</a>
+                                @{
+                                    var teacherDeleteBody = t.Courses.Count > 0
+                                        ? T.Format(
+                                            "Teacher {0} ({1}) is currently assigned to {2} course(s). Deletion is blocked until those courses are reassigned.",
+                                            "Giảng viên {0} ({1}) hiện đang phụ trách {2} khóa học. Không thể xóa cho tới khi phân công giảng viên khác cho các khóa học này.",
+                                            t.FullName, t.TeacherId, t.Courses.Count)
+                                        : T.Format(
+                                            "Permanently delete teacher {0} ({1})? This action cannot be undone.",
+                                            "Xóa vĩnh viễn hồ sơ giảng viên {0} ({1})? Thao tác này không thể hoàn tác.",
+                                            t.FullName, t.TeacherId);
+                                }
+                                <form asp-action="Delete" asp-route-id="@t.TeacherId" method="post"
+                                      data-confirm-title="@T.Pick("Delete teacher?", "Xóa giảng viên?")"
+                                      data-confirm-body="@teacherDeleteBody"
+                                      data-confirm-action="@T.Pick("Delete teacher", "Xóa giảng viên")"
+                                      data-confirm-variant="danger">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn-ui btn-danger-ui btn-sm-ui">@T.Pick("Delete", "Xóa")</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

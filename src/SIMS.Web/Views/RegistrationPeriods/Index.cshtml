@@ -1,0 +1,161 @@
+@model RegistrationPeriodIndexViewModel
+@{
+    ViewData["Title"] = T.Pick("Registration periods", "Đợt đăng ký khóa học");
+    var openCount = Model.Periods.Count(p => p.IsCurrentlyOpen);
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@T.Pick("Course registration periods", "Đợt đăng ký khóa học")</h1>
+        <p class="page-subtitle">
+            @T.Format("Control when students can enroll in or drop courses (Vietnam time, today: {0})", "Quản lý thời gian mở đăng ký và hủy khóa học cho sinh viên (giờ Việt Nam, hôm nay: {0})", Model.TodayVietnam.ToString("dd/MM/yyyy"))
+        </p>
+    </div>
+    <div class="header-actions">
+        <a asp-action="Create" class="btn-ui btn-primary-ui">
+            <i data-lucide="calendar-plus"></i>
+            <span>@T.Pick("New period", "Tạo đợt đăng ký")</span>
+        </a>
+    </div>
+</div>
+
+<div class="stats-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+    <div class="stat-card">
+        <div class="stat-label">@T.Pick("Total periods", "Tổng số đợt")</div>
+        <div class="stat-value">@Model.Periods.Count</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">@T.Pick("Currently open", "Đang mở hôm nay")</div>
+        <div class="stat-value is-accent">@openCount</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">@T.Pick("Current date (GMT+7)", "Ngày hiện tại (GMT+7)")</div>
+        <div class="stat-value mono-num" style="font-size: 20px;">@Model.TodayVietnam.ToString("dd/MM/yyyy")</div>
+    </div>
+</div>
+
+<section class="surface-card">
+    <div class="surface-header">
+        <div>
+            <h2 class="surface-title">@T.Pick("Configured registration windows", "Danh sách đợt đăng ký")</h2>
+            <div class="surface-subtitle">
+                @T.Pick("A period is open when enabled and today (GMT+7) falls within [Start date, End date]. Administrators can enroll students anytime.", "Đợt đăng ký đang mở khi được bật và ngày hiện tại (GMT+7) nằm trong khoảng [Ngày bắt đầu, Ngày kết thúc]. Quản trị viên có thể xếp lớp bất cứ lúc nào.")
+            </div>
+        </div>
+    </div>
+
+    @if (Model.Periods.Count == 0)
+    {
+        <div class="empty-state">
+            <p style="margin: 0 0 var(--space-3) 0;">@T.Pick("No registration periods have been configured yet.", "Chưa có đợt đăng ký khóa học nào được thiết lập.")</p>
+            <a asp-action="Create" class="btn-ui btn-primary-ui btn-sm-ui">@T.Pick("Create first period", "Tạo đợt đăng ký đầu tiên")</a>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>@T.Pick("Period name", "Tên đợt đăng ký")</th>
+                        <th>@T.Pick("Window (inclusive)", "Thời gian mở (tính cả 2 đầu)")</th>
+                        <th>@T.Pick("Scope", "Phạm vi áp dụng")</th>
+                        <th>@T.Pick("Status", "Trạng thái")</th>
+                        <th style="text-align: right;">@T.Pick("Actions", "Thao tác")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model.Periods)
+                    {
+                        var scopeLabel = string.IsNullOrWhiteSpace(p.DepartmentId)
+                            ? T.Pick("All departments", "Toàn trường")
+                            : Model.DepartmentNames.TryGetValue(p.DepartmentId, out var deptName)
+                                ? $"{p.DepartmentId} — {deptName}"
+                                : p.DepartmentId;
+
+                        string statusText;
+                        string statusCss;
+                        if (p.IsCurrentlyOpen)
+                        {
+                            statusText = T.Pick("Open", "Đang mở");
+                            statusCss = "status-pass";
+                        }
+                        else if (!p.IsEnabled)
+                        {
+                            statusText = T.Pick("Disabled", "Đang tắt");
+                            statusCss = "status-neutral";
+                        }
+                        else if (Model.TodayVietnam < p.StartDate)
+                        {
+                            statusText = T.Pick("Upcoming", "Sắp mở");
+                            statusCss = "status-warn";
+                        }
+                        else
+                        {
+                            statusText = T.Pick("Closed", "Đã đóng");
+                            statusCss = "status-fail";
+                        }
+
+                        <tr>
+                            <td>
+                                <strong>@p.Name</strong>
+                            </td>
+                            <td class="mono-num">
+                                @p.StartDate.ToString("dd/MM/yyyy") &rarr; @p.EndDate.ToString("dd/MM/yyyy")
+                            </td>
+                            <td>
+                                @if (string.IsNullOrWhiteSpace(p.DepartmentId))
+                                {
+                                    <span class="status-chip status-neutral">@scopeLabel</span>
+                                }
+                                else
+                                {
+                                    <span class="code-tag">@p.DepartmentId</span>
+                                    <span style="font-size: 12px; color: var(--text-secondary); margin-left: 4px;">
+                                        @(Model.DepartmentNames.TryGetValue(p.DepartmentId, out var dName) ? dName : "")
+                                    </span>
+                                }
+                            </td>
+                            <td>
+                                <span class="status-chip @statusCss">@statusText</span>
+                            </td>
+                            <td>
+                                <div class="row-actions">
+                                    <a asp-controller="Announcements" asp-action="Index" asp-route-periodId="@p.Id"
+                                       class="btn-ui btn-secondary-ui btn-sm-ui"
+                                       title="@T.Pick("Send opening announcement email", "Gửi email thông báo mở đợt")">
+                                        <i data-lucide="megaphone"></i>
+                                        <span>@T.Pick("Announce", "Thông báo")</span>
+                                    </a>
+                                    <a asp-action="Edit" asp-route-id="@p.Id" class="btn-ui btn-secondary-ui btn-sm-ui">
+                                        @T.Pick("Edit", "Sửa")
+                                    </a>
+                                    <form asp-action="Toggle" asp-route-id="@p.Id" method="post" style="display: inline;"
+                                          data-confirm-title="@(p.IsEnabled ? T.Pick("Disable registration period?", "Tắt đợt đăng ký?") : T.Pick("Enable registration period?", "Bật đợt đăng ký?"))"
+                                          data-confirm-body="@(p.IsEnabled ? T.Format("Disable '{0}'? Students will no longer be able to enroll or drop courses under this period until it is re-enabled.", "Tắt đợt '{0}'? Sinh viên sẽ không thể tự đăng ký hoặc hủy khóa học theo đợt này cho tới khi bật lại.", p.Name) : T.Format("Enable '{0}' ({1} – {2})? Students within scope will be able to enroll while the window is active.", "Bật đợt '{0}' ({1} – {2})? Sinh viên thuộc phạm vi sẽ có thể tự đăng ký trong thời gian mở đợt.", p.Name, p.StartDate.ToString("dd/MM/yyyy"), p.EndDate.ToString("dd/MM/yyyy")))"
+                                          data-confirm-action="@(p.IsEnabled ? T.Pick("Disable period", "Tắt đợt") : T.Pick("Enable period", "Bật đợt"))"
+                                          data-confirm-variant="@(p.IsEnabled ? "danger" : "primary")">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn-ui btn-secondary-ui btn-sm-ui">
+                                            @(p.IsEnabled ? T.Pick("Disable", "Tắt") : T.Pick("Enable", "Bật"))
+                                        </button>
+                                    </form>
+                                    <form asp-action="Delete" asp-route-id="@p.Id" method="post" style="display: inline;"
+                                          data-confirm-title="@T.Pick("Delete registration period?", "Xóa đợt đăng ký?")"
+                                          data-confirm-body="@T.Format("Delete '{0}' ({1} – {2})? Existing student enrollments remain intact, and this action is recorded in the activity log.", "Xóa đợt '{0}' ({1} – {2})? Các đăng ký khóa học hiện có của sinh viên không bị ảnh hưởng và thao tác sẽ được ghi vào nhật ký hoạt động.", p.Name, p.StartDate.ToString("dd/MM/yyyy"), p.EndDate.ToString("dd/MM/yyyy"))"
+                                          data-confirm-action="@T.Pick("Delete period", "Xóa đợt")"
+                                          data-confirm-variant="danger">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn-ui btn-danger-ui btn-sm-ui">
+                                            @T.Pick("Delete", "Xóa")
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

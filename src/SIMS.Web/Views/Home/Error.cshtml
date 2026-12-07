@@ -1,0 +1,20 @@
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = T.Pick("Server error", "Lỗi hệ thống");
+}
+
+<section class="auth-card" role="alert" aria-live="assertive">
+    <div class="auth-card-header">
+        <span class="status-chip status-fail" style="margin-bottom: var(--space-3);">@T.Pick("500 Server Error", "500 Lỗi hệ thống")</span>
+        <h1 class="auth-title">@T.Pick("Something went wrong", "Đã xảy ra lỗi hệ thống")</h1>
+        <p class="auth-subtitle">@T.Pick("Your request could not be completed right now. Please try again or return to the dashboard.", "Hệ thống tạm thời không thể xử lý yêu cầu của bạn. Vui lòng thử lại sau hoặc quay về bảng điều khiển.")</p>
+    </div>
+
+    <div class="form-actions" style="justify-content: flex-start; border-top: 0; padding-top: 0;">
+        <a asp-controller="Dashboard" asp-action="Index" class="btn-ui btn-primary-ui">
+            <i data-lucide="layout-dashboard"></i>
+            <span>@T.Pick("Go to dashboard", "Về bảng điều khiển")</span>
+        </a>
+        <a asp-controller="Account" asp-action="Login" class="btn-ui btn-secondary-ui">@T.Pick("Sign in", "Đăng nhập")</a>
+    </div>
+</section>

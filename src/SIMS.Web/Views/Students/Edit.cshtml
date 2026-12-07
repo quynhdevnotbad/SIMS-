@@ -1,0 +1,85 @@
+@model StudentFormViewModel
+@{
+    ViewData["Title"] = Model.IsSelfServiceStudent
+        ? T.Pick("Edit my profile", "Sửa hồ sơ cá nhân")
+        : T.Pick("Edit student", "Chỉnh sửa sinh viên");
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@(Model.IsSelfServiceStudent ? T.Pick("Edit my profile", "Sửa hồ sơ cá nhân") : T.Pick("Edit student", "Chỉnh sửa sinh viên"))</h1>
+        <p class="page-subtitle">@T.Pick("Updating record", "Đang cập nhật hồ sơ") <span class="code-tag">@Model.StudentId</span></p>
+    </div>
+    <div class="header-actions">
+        @if (Model.IsSelfServiceStudent)
+        {
+            <a asp-action="Details" asp-route-id="@Model.StudentId" class="btn-ui btn-secondary-ui">@T.Pick("Back to profile", "Về hồ sơ")</a>
+        }
+        else
+        {
+            <a asp-action="Index" class="btn-ui btn-secondary-ui">@T.Pick("Back to list", "Về danh sách")</a>
+        }
+    </div>
+</div>
+
+<section class="surface-card form-card">
+    <div class="surface-body">
+        <form asp-action="Edit" method="post" class="form-stack">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+
+            <div class="form-grid-2">
+                <div>
+                    <label asp-for="StudentId" class="field-label">@T.Pick("Student ID", "Mã sinh viên")</label>
+                    <input asp-for="StudentId" class="form-control-ui mono-num" readonly />
+                </div>
+                <div>
+                    <label asp-for="DepartmentId" class="field-label">@T.Pick("Department", "Khoa")</label>
+                    <input asp-for="DepartmentId" class="form-control-ui mono-num" readonly />
+                </div>
+            </div>
+
+            <div>
+                <label asp-for="FullName" class="field-label">@T.Pick("Full name", "Họ và tên")</label>
+                <input asp-for="FullName" class="form-control-ui" />
+                <span asp-validation-for="FullName" class="field-error"></span>
+            </div>
+
+            <div>
+                <label asp-for="Email" class="field-label">@T.Pick("Email address", "Địa chỉ email")</label>
+                <input asp-for="Email" type="email" class="form-control-ui" />
+                <span asp-validation-for="Email" class="field-error"></span>
+            </div>
+
+            @if (Model.IsSelfServiceStudent)
+            {
+                <input type="hidden" asp-for="Gpa" />
+                <div>
+                    <label class="field-label">@T.Pick("GPA (registrar managed)", "GPA (do phòng đào tạo quản lý)")</label>
+                    <input value="@Model.Gpa.ToString("F2")" class="form-control-ui mono-num" readonly />
+                    <div class="field-hint">@T.Pick("Only administrators can modify official GPA records.", "Chỉ quản trị viên mới có quyền điều chỉnh điểm GPA chính thức.")</div>
+                </div>
+            }
+            else
+            {
+                <div>
+                    <label asp-for="Gpa" class="field-label">@T.Pick("GPA (0.0 to 4.0)", "GPA (0.0 đến 4.0)")</label>
+                    <input asp-for="Gpa" type="number" step="0.01" min="0" max="4" class="form-control-ui mono-num" />
+                    <span asp-validation-for="Gpa" class="field-error"></span>
+                </div>
+            }
+
+            <div class="form-actions">
+                @if (Model.IsSelfServiceStudent)
+                {
+                    <a asp-action="Details" asp-route-id="@Model.StudentId" class="btn-ui btn-secondary-ui">@T.Pick("Cancel", "Hủy")</a>
+                }
+                else
+                {
+                    <a asp-action="Index" class="btn-ui btn-secondary-ui">@T.Pick("Cancel", "Hủy")</a>
+                }
+                <button type="submit" class="btn-ui btn-primary-ui">@T.Pick("Save changes", "Lưu thay đổi")</button>
+            </div>
+        </form>
+    </div>
+</section>

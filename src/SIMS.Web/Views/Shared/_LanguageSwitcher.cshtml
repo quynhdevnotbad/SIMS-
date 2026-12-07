@@ -1,0 +1,62 @@
+@* SIMS.Web/Views/Shared/_LanguageSwitcher.cshtml *@
+@{
+    var isVi = T.IsVietnamese;
+    var currentLabel = isVi ? "Tiếng Việt" : "English";
+    var returnUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
+    var switcherId = ViewData["LangSwitcherId"] as string ?? "langSwitcher";
+}
+
+<div class="lang-switcher" data-lang-switcher id="@switcherId">
+    <button type="button"
+            class="lang-trigger"
+            title="@T.Format("Language: {0}", "Ngôn ngữ: {0}", currentLabel)"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            aria-label="@T.Format("Switch language (current: {0})", "Chọn ngôn ngữ (hiện tại: {0})", currentLabel)">
+        <i data-lucide="globe" class="lang-globe-icon" aria-hidden="true"></i>
+    </button>
+
+    <div class="lang-menu" role="menu" aria-label="@T.Pick("Language options", "Tùy chọn ngôn ngữ")">
+        <div class="lang-menu-header">@T.Pick("Display language", "Ngôn ngữ hiển thị")</div>
+
+        <form asp-controller="Language" asp-action="Set" method="post" class="lang-option-form">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="lang" value="en" />
+            <input type="hidden" name="returnUrl" value="@returnUrl" />
+            <button type="submit"
+                    role="menuitemradio"
+                    aria-checked="@(!isVi ? "true" : "false")"
+                    class="lang-option @(!isVi ? "is-selected" : "")">
+                <span class="lang-option-code">EN</span>
+                <span class="lang-option-text">
+                    <span class="lang-option-name">English</span>
+                    <span class="lang-option-sub">@T.Pick("Default academic UI", "Tiếng Anh mặc định")</span>
+                </span>
+                @if (!isVi)
+                {
+                    <i data-lucide="check" class="lang-check" aria-hidden="true"></i>
+                }
+            </button>
+        </form>
+
+        <form asp-controller="Language" asp-action="Set" method="post" class="lang-option-form">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="lang" value="vi" />
+            <input type="hidden" name="returnUrl" value="@returnUrl" />
+            <button type="submit"
+                    role="menuitemradio"
+                    aria-checked="@(isVi ? "true" : "false")"
+                    class="lang-option @(isVi ? "is-selected" : "")">
+                <span class="lang-option-code">VI</span>
+                <span class="lang-option-text">
+                    <span class="lang-option-name">Tiếng Việt</span>
+                    <span class="lang-option-sub">@T.Pick("Vietnamese interface", "Giao diện tiếng Việt")</span>
+                </span>
+                @if (isVi)
+                {
+                    <i data-lucide="check" class="lang-check" aria-hidden="true"></i>
+                }
+            </button>
+        </form>
+    </div>
+</div>

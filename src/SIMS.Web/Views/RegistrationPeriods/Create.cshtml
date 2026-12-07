@@ -1,0 +1,70 @@
+@model RegistrationPeriodFormViewModel
+@{
+    ViewData["Title"] = T.Pick("New registration period", "Tạo đợt đăng ký");
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@T.Pick("Create registration period", "Tạo đợt đăng ký khóa học")</h1>
+        <p class="page-subtitle">@T.Pick("Define the start and end dates (GMT+7) when students can self-enroll and drop courses", "Thiết lập thời gian bắt đầu và kết thúc (giờ Việt Nam) cho phép sinh viên tự đăng ký và hủy khóa học")</p>
+    </div>
+    <div class="header-actions">
+        <a asp-action="Index" class="btn-ui btn-secondary-ui">
+            <i data-lucide="arrow-left"></i>
+            <span>@T.Pick("Back to periods", "Quay lại danh sách")</span>
+        </a>
+    </div>
+</div>
+
+<section class="surface-card" style="max-width: 680px;">
+    <div class="surface-body">
+        <form asp-action="Create" method="post" class="form-stack">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="notice-banner notice-fail" role="alert"></div>
+
+            <div>
+                <label class="field-label" asp-for="Name">@T.Pick("Period name", "Tên đợt đăng ký")</label>
+                <input asp-for="Name" class="form-control-ui" placeholder="@T.Pick("e.g. Spring 2026 Course Registration", "VD: Đăng ký học kỳ mùa xuân 2026")" required />
+                <span asp-validation-for="Name" class="field-error"></span>
+            </div>
+
+            <div class="form-row-2">
+                <div>
+                    <label class="field-label" asp-for="StartDate">@T.Pick("Start date (GMT+7)", "Ngày bắt đầu (GMT+7)")</label>
+                    <input asp-for="StartDate" type="date" class="form-control-ui mono-num" required />
+                    <span asp-validation-for="StartDate" class="field-error"></span>
+                </div>
+                <div>
+                    <label class="field-label" asp-for="EndDate">@T.Pick("End date (GMT+7)", "Ngày kết thúc (GMT+7)")</label>
+                    <input asp-for="EndDate" type="date" class="form-control-ui mono-num" required />
+                    <span asp-validation-for="EndDate" class="field-error"></span>
+                </div>
+            </div>
+
+            <div>
+                <label class="field-label" asp-for="DepartmentId">@T.Pick("Department scope (optional)", "Giới hạn theo Khoa (tùy chọn)")</label>
+                <select asp-for="DepartmentId" class="form-control-ui">
+                    <option value="">@T.Pick("All departments (school-wide)", "Tất cả các Khoa (toàn trường)")</option>
+                    @foreach (var dept in Model.Departments)
+                    {
+                        <option value="@dept.DepartmentId">@dept.DepartmentId — @dept.Name</option>
+                    }
+                </select>
+                <div class="field-hint">@T.Pick("Leave blank to open this period for all students across every department.", "Để trống để áp dụng cho toàn bộ sinh viên thuộc mọi Khoa.")</div>
+            </div>
+
+            <label style="display: flex; align-items: center; gap: var(--space-2); font-size: 13px; cursor: pointer;">
+                <input asp-for="IsEnabled" type="checkbox" style="width: 16px; height: 16px; accent-color: var(--accent);" />
+                <span>@T.Pick("Enable this registration period immediately", "Bật đợt đăng ký này ngay")</span>
+            </label>
+
+            <div style="display: flex; gap: var(--space-2); padding-top: var(--space-2);">
+                <button type="submit" class="btn-ui btn-primary-ui" data-loading-text="@T.Pick("Saving...", "Đang lưu...")">
+                    <i data-lucide="save"></i>
+                    <span>@T.Pick("Create period", "Tạo đợt đăng ký")</span>
+                </button>
+                <a asp-action="Index" class="btn-ui btn-secondary-ui">@T.Pick("Cancel", "Hủy")</a>
+            </div>
+        </form>
+    </div>
+</section>

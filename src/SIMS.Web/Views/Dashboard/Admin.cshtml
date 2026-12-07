@@ -1,0 +1,259 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = T.Pick("Admin dashboard", "Bảng điều khiển Quản trị");
+    var totalSeats = Model.Courses.Sum(c => c.MaxCapacity);
+    var filledSeats = Model.Courses.Sum(c => c.CurrentEnrollment);
+    var occupancyPct = totalSeats > 0 ? Math.Round((double)filledSeats / totalSeats * 100, 1) : 0;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@T.Pick("Admin overview", "Tổng quan quản trị")</h1>
+        <p class="page-subtitle">
+            @T.Pick("Students, courses, faculty, and enrollment status across all academic departments", "Theo dõi sinh viên, khóa học, giảng viên và tình hình đăng ký trên toàn bộ các khoa")
+        </p>
+    </div>
+    <div class="header-actions">
+        <a asp-controller="Students" asp-action="Create" class="btn-ui btn-primary-ui">
+            <i data-lucide="user-plus"></i>
+            <span>@T.Pick("Register student", "Thêm sinh viên")</span>
+        </a>
+        <a asp-controller="Users" asp-action="Index" class="btn-ui btn-secondary-ui">
+            <i data-lucide="shield"></i>
+            <span>@T.Pick("Manage users", "Quản lý tài khoản")</span>
+        </a>
+    </div>
+</div>
+
+<section class="stats-grid" aria-label="@T.Pick("Summary metrics", "Chỉ số tổng quan")">
+    <div class="stat-card">
+        <div class="stat-label">@T.Pick("Registered students", "Sinh viên đã đăng ký")</div>
+        <div class="stat-value is-accent">@Model.StudentCount.ToString("N0")</div>
+        <div class="stat-meta">
+            <span>@Model.EnrollmentCount @T.Pick("enrollments", "lượt đăng ký")</span>
+            <a asp-controller="Students" asp-action="Index">@T.Pick("View all", "Xem tất cả")</a>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-label">@T.Pick("Open courses", "Khóa học đang mở")</div>
+        <div class="stat-value">@Model.CourseCount</div>
+        <div class="stat-meta">
+            <span class="mono-num">@filledSeats / @totalSeats @T.Pick("seats", "chỗ") (@occupancyPct%)</span>
+            <a asp-controller="Courses" asp-action="Index">@T.Pick("Catalog", "Danh mục")</a>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-label">@T.Pick("Teachers", "Giảng viên")</div>
+        <div class="stat-value">@Model.TeacherCount</div>
+        <div class="stat-meta">
+            <span>@T.Pick("Course leads", "Phụ trách khóa học")</span>
+            <a asp-controller="Teachers" asp-action="Index">@T.Pick("Manage", "Quản lý")</a>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-label">@T.Pick("User accounts", "Tài khoản hệ thống")</div>
+        <div class="stat-value">@Model.UserCount</div>
+        <div class="stat-meta">
+            <span>@Model.AuditLogCount @T.Pick("audit entries", "bản ghi nhật ký")</span>
+            <a asp-controller="Users" asp-action="Index">@T.Pick("Accounts", "Tài khoản")</a>
+        </div>
+    </div>
+</section>
+
+<div class="split-main">
+    <section class="surface-card">
+        <div class="surface-header">
+            <div>
+                <h2 class="surface-title">@T.Pick("Course seat utilization", "Tỷ lệ lấp đầy chỗ ngồi khóa học")</h2>
+                <div class="surface-subtitle">@T.Pick("Enrolled seats compared against maximum class capacity", "Số lượng đã đăng ký so với sĩ số tối đa từng lớp")</div>
+            </div>
+            <a asp-controller="Courses" asp-action="Index" class="btn-ui btn-secondary-ui btn-sm-ui">@T.Pick("Manage courses", "Quản lý khóa học")</a>
+        </div>
+        <div class="surface-body">
+            <div class="chart-container">
+                <canvas id="courseCapacityChart" aria-label="@T.Pick("Stacked bar chart showing enrolled versus open seats per course", "Biểu đồ cột xếp chồng số chỗ đã đăng ký và còn trống theo khóa học")" role="img"></canvas>
+            </div>
+            <details class="chart-summary-details">
+                <summary>@T.Pick("Accessible text table for seat utilization", "Bảng dữ liệu văn bản tỷ lệ chỗ ngồi")</summary>
+                <div style="margin-top: var(--space-2);">
+                    @foreach (var c in Model.Courses)
+                    {
+                        <div class="mono-num">@c.CourseCode: @c.CurrentEnrollment @T.Pick("enrolled", "đã đăng ký") / @c.MaxCapacity @T.Pick("capacity", "sĩ số tối đa")</div>
+                    }
+                </div>
+            </details>
+        </div>
+    </section>
+
+    <section class="surface-card">
+        <div class="surface-header">
+            <div>
+                <h2 class="surface-title">@T.Pick("Students by department", "Phân bố sinh viên theo khoa")</h2>
+                <div class="surface-subtitle">@T.Pick("Distribution across active academic departments", "Số lượng sinh viên thuộc các khoa đang hoạt động")</div>
+            </div>
+            <a asp-controller="Departments" asp-action="Index" class="btn-ui btn-secondary-ui btn-sm-ui">@T.Pick("Departments", "Quản lý khoa")</a>
+        </div>
+        <div class="surface-body">
+            <div class="chart-container" style="height: 220px;">
+                <canvas id="departmentDistributionChart" aria-label="@T.Pick("Bar chart showing registered student counts per department", "Biểu đồ thanh số lượng sinh viên theo khoa")" role="img"></canvas>
+            </div>
+            <details class="chart-summary-details">
+                <summary>@T.Pick("Accessible text counts by department", "Bảng số liệu sinh viên theo khoa")</summary>
+                <div style="margin-top: var(--space-2);">
+                    @foreach (var kv in Model.StudentsByDepartment)
+                    {
+                        <div class="mono-num">@kv.Key: @kv.Value.ToString("N0") @T.Pick("student(s)", "sinh viên")</div>
+                    }
+                </div>
+            </details>
+        </div>
+    </section>
+</div>
+
+<div class="split-main">
+    <section class="surface-card">
+        <div class="surface-header">
+            <div>
+                <h2 class="surface-title">@T.Pick("Course catalog status", "Trạng thái danh mục khóa học")</h2>
+                <div class="surface-subtitle">@T.Pick("Current seat counts persisted in database", "Sĩ số thực tế đang lưu trong cơ sở dữ liệu")</div>
+            </div>
+            <a asp-controller="Imports" asp-action="Index" class="btn-ui btn-secondary-ui btn-sm-ui">
+                <i data-lucide="upload"></i>
+                <span>@T.Pick("Import CSV", "Nhập CSV")</span>
+            </a>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>@T.Pick("Course code", "Mã khóa học")</th>
+                        <th>@T.Pick("Title", "Tên khóa học")</th>
+                        <th>@T.Pick("Department", "Khoa")</th>
+                        <th class="col-num">@T.Pick("Credits", "Tín chỉ")</th>
+                        <th class="col-num">@T.Pick("Seats", "Sĩ số")</th>
+                        <th>@T.Pick("Status", "Trạng thái")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in Model.Courses)
+                    {
+                        var isFull = !c.HasCapacity;
+                        <tr>
+                            <td><span class="code-tag">@c.CourseCode</span></td>
+                            <td style="font-weight: 500;">@c.Title</td>
+                            <td><span class="code-tag">@c.DepartmentId</span></td>
+                            <td class="col-num">@c.Credits</td>
+                            <td class="col-num">@c.CurrentEnrollment / @c.MaxCapacity</td>
+                            <td>
+                                <span class="status-chip @(isFull ? "status-fail" : "status-pass")">
+                                    @(isFull ? T.Pick("Full", "Đã đầy") : T.Pick("Open", "Đang mở"))
+                                </span>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="surface-card">
+        <div class="surface-header">
+            <div>
+                <h2 class="surface-title">@T.Pick("Recent activity", "Hoạt động gần đây")</h2>
+                <div class="surface-subtitle">@T.Pick("Latest academic and account events", "Các sự kiện học vụ và tài khoản mới nhất")</div>
+            </div>
+            <a asp-controller="AuditLog" asp-action="Index" class="btn-ui btn-secondary-ui btn-sm-ui">@T.Pick("Full log", "Xem toàn bộ")</a>
+        </div>
+        <ul class="feed-list">
+            @if (Model.RecentAudits.Count == 0)
+            {
+                <li class="feed-item feed-detail">@T.Pick("No enrollment events recorded yet.", "Chưa có sự kiện đăng ký nào được ghi nhận.")</li>
+            }
+            @foreach (var log in Model.RecentAudits)
+            {
+                <li class="feed-item">
+                    <div class="feed-head">
+                        <span>
+                            <span class="code-tag">@log.StudentId</span>
+                            <span style="color: var(--text-muted); margin: 0 4px;">@T.Pick("to", "vào")</span>
+                            <span class="code-tag">@log.CourseCode</span>
+                        </span>
+                        <span class="feed-time">@TimeFormatHelper.FormatDateTime(log.Timestamp)</span>
+                    </div>
+                    <div class="feed-detail">@log.Details</div>
+                </li>
+            }
+        </ul>
+    </section>
+</div>
+
+@section Scripts {
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script>
+    (function () {
+        if (!window.Chart) return;
+
+        const capCanvas = document.getElementById('courseCapacityChart');
+        if (capCanvas) {
+            const labels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Courses.Select(c => c.CourseCode)));
+            const enrolled = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Courses.Select(c => c.CurrentEnrollment)));
+            const remaining = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Courses.Select(c => Math.Max(0, c.MaxCapacity - c.CurrentEnrollment))));
+
+            new Chart(capCanvas, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        { label: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(T.Pick("Enrolled", "Đã đăng ký"))), data: enrolled, backgroundColor: '#0F766E', borderRadius: 4, barPercentage: 0.52, categoryPercentage: 0.68 },
+                        { label: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(T.Pick("Open seats", "Chỗ còn trống"))), data: remaining, backgroundColor: '#E5DDD0', borderRadius: 4, barPercentage: 0.52, categoryPercentage: 0.68 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            align: 'end',
+                            labels: { color: '#5E554A', usePointStyle: true, pointStyle: 'circle', boxWidth: 8, font: { family: "'IBM Plex Sans', sans-serif", size: 12 } }
+                        }
+                    },
+                    scales: {
+                        x: { stacked: true, grid: { display: false }, ticks: { color: '#5E554A', font: { family: "'IBM Plex Mono', monospace", size: 12 } } },
+                        y: { stacked: true, beginAtZero: true, grid: { color: 'rgba(31, 27, 22, 0.08)' }, ticks: { precision: 0, color: '#7B7266', font: { family: "'IBM Plex Mono', monospace", size: 11 } } }
+                    }
+                }
+            });
+        }
+
+        const deptCanvas = document.getElementById('departmentDistributionChart');
+        if (deptCanvas) {
+            const deptLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.StudentsByDepartment.Keys));
+            const deptCounts = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.StudentsByDepartment.Values));
+
+            new Chart(deptCanvas, {
+                type: 'bar',
+                data: {
+                    labels: deptLabels,
+                    datasets: [
+                        { label: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(T.Pick("Students", "Sinh viên"))), data: deptCounts, backgroundColor: '#0F766E', borderRadius: 4, barPercentage: 0.5 }
+                    ]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { beginAtZero: true, grid: { color: 'rgba(31, 27, 22, 0.08)' }, ticks: { precision: 0, color: '#7B7266', font: { family: "'IBM Plex Mono', monospace", size: 11 } } },
+                        y: { grid: { display: false }, ticks: { color: '#5E554A', font: { family: "'IBM Plex Mono', monospace", size: 12 } } }
+                    }
+                }
+            });
+        }
+    })();
+</script>
+}

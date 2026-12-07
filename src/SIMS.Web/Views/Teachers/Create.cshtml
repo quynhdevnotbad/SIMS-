@@ -1,0 +1,110 @@
+@model TeacherFormViewModel
+@inject IDepartmentService DepartmentService
+@{
+    ViewData["Title"] = T.Pick("Add teacher", "Thêm giảng viên");
+    var departments = await DepartmentService.GetAllAsync();
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@T.Pick("Add teacher & create account", "Thêm giảng viên và cấp tài khoản")</h1>
+        <p class="page-subtitle">@T.Pick("Creates the faculty profile and issues a linked teacher login account", "Khởi tạo đồng thời hồ sơ giảng viên và tài khoản đăng nhập liên kết")</p>
+    </div>
+    <div class="header-actions">
+        <a asp-action="Index" class="btn-ui btn-secondary-ui">@T.Pick("Back to list", "Về danh sách")</a>
+    </div>
+</div>
+
+<section class="surface-card form-card">
+    <div class="surface-body">
+        <form asp-action="Create" method="post" class="form-stack">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+
+            <div class="form-grid-2">
+                <div>
+                    <label asp-for="TeacherId" class="field-label">@T.Pick("Teacher ID (optional)", "Mã giảng viên (tùy chọn)")</label>
+                    <input asp-for="TeacherId" class="form-control-ui mono-num" placeholder="@T.Pick("Leave blank to auto-generate (e.g. TCH-003)", "Để trống để tự tạo (VD: TCH-003)")" />
+                    <span asp-validation-for="TeacherId" class="field-error"></span>
+                </div>
+                <div>
+                    <label asp-for="DepartmentId" class="field-label">@T.Pick("Department", "Khoa")</label>
+                    <select asp-for="DepartmentId" class="form-select-ui">
+                        @foreach (var d in departments)
+                        {
+                            <option value="@d.DepartmentId">@d.DepartmentId - @d.Name</option>
+                        }
+                    </select>
+                    <span asp-validation-for="DepartmentId" class="field-error"></span>
+                </div>
+            </div>
+
+            <div>
+                <label asp-for="FullName" class="field-label">@T.Pick("Full name", "Họ và tên")</label>
+                <input asp-for="FullName" class="form-control-ui" placeholder="ThS. Le Hoang Nam" />
+                <span asp-validation-for="FullName" class="field-error"></span>
+            </div>
+
+            <div>
+                <label asp-for="Email" class="field-label">@T.Pick("Real email address", "Địa chỉ email thật")</label>
+                <input asp-for="Email" type="email" class="form-control-ui" placeholder="@T.Pick("lecturer.name@sims.edu.vn", "ten.giangvien@sims.edu.vn")" required />
+                <div class="field-hint">@T.Pick("Used for account credentials, Google sign-in matching, and course assignment emails.", "Dùng để gửi thông tin tài khoản, đăng nhập Google và thông báo phân công khóa học.")</div>
+                <span asp-validation-for="Email" class="field-error"></span>
+            </div>
+
+            <fieldset style="border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 14px 16px;">
+                <legend style="font-size: 13px; font-weight: 600; padding: 0 6px; color: var(--text-primary);">@T.Pick("Account password provisioning", "Cấp mật khẩu tài khoản")</legend>
+                <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 6px;">
+                    <label class="auth-check" style="margin: 0;">
+                        <input type="radio" asp-for="PasswordMode" value="Auto" id="teacherPwAuto" />
+                        <span>@T.Pick("Auto-generate strong temporary password (12+ chars, shown once & emailed)", "Hệ thống tự sinh mật khẩu tạm mạnh (12+ ký tự, hiển thị 1 lần và gửi email)")</span>
+                    </label>
+                    <label class="auth-check" style="margin: 0;">
+                        <input type="radio" asp-for="PasswordMode" value="Manual" id="teacherPwManual" />
+                        <span>@T.Pick("Admin enters initial password manually", "Quản trị viên nhập mật khẩu ban đầu thủ công")</span>
+                    </label>
+                    <div id="teacherManualPwWrap" style="margin-top: 4px; display: @(Model.PasswordMode == "Manual" ? "block" : "none");">
+                        <label asp-for="ManualPassword" class="field-label">@T.Pick("Initial password", "Mật khẩu ban đầu")</label>
+                        <input asp-for="ManualPassword" type="password" autocomplete="new-password" class="form-control-ui" placeholder="@T.Pick("Min 8 chars, uppercase, lowercase, digit", "Tối thiểu 8 ký tự, chữ hoa, chữ thường, số")" />
+                        <span asp-validation-for="ManualPassword" class="field-error"></span>
+                    </div>
+                    <div style="border-top: 1px solid var(--border-subtle); padding-top: 10px; margin-top: 4px;">
+                        <span class="field-label" style="display: block; margin-bottom: 6px;">@T.Pick("Email delivery method", "Hình thức gửi email kích hoạt")</span>
+                        <div style="display: flex; gap: 18px; flex-wrap: wrap;">
+                            <label class="auth-check" style="margin: 0;">
+                                <input type="radio" asp-for="EmailDeliveryMode" value="TempPassword" />
+                                <span>@T.Pick("Send temporary password", "Gửi kèm mật khẩu tạm")</span>
+                            </label>
+                            <label class="auth-check" style="margin: 0;">
+                                <input type="radio" asp-for="EmailDeliveryMode" value="SetPasswordLink" />
+                                <span>@T.Pick("Send 1-hour one-time set-password link (recommended)", "Gửi liên kết tự đặt mật khẩu dùng 1 lần trong 1 giờ (khuyên dùng)")</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </fieldset>
+
+            <div class="form-actions">
+                <a asp-action="Index" class="btn-ui btn-secondary-ui">@T.Pick("Cancel", "Hủy")</a>
+                <button type="submit" class="btn-ui btn-primary-ui">@T.Pick("Create teacher & account", "Tạo giảng viên & cấp tài khoản")</button>
+            </div>
+        </form>
+    </div>
+</section>
+
+@section Scripts {
+<script>
+    (function () {
+        const autoRadio = document.getElementById('teacherPwAuto');
+        const manualRadio = document.getElementById('teacherPwManual');
+        const manualWrap = document.getElementById('teacherManualPwWrap');
+        function sync() {
+            if (!manualWrap || !manualRadio) return;
+            manualWrap.style.display = manualRadio.checked ? 'block' : 'none';
+        }
+        if (autoRadio) autoRadio.addEventListener('change', sync);
+        if (manualRadio) manualRadio.addEventListener('change', sync);
+        sync();
+    })();
+</script>
+}

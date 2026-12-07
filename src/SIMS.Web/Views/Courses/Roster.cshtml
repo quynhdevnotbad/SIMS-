@@ -1,0 +1,92 @@
+@model CourseRosterViewModel
+@{
+    ViewData["Title"] = T.Format("Roster {0}", "Danh sách lớp {0}", Model.Course.CourseCode);
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@Model.Course.Title</h1>
+        <p class="page-subtitle">
+            @T.Pick("Course", "Khóa học") <span class="code-tag">@Model.Course.CourseCode</span> (<span class="code-tag">@Model.Course.DepartmentId</span>) &middot; @T.Pick("Instructor", "Giảng viên"): @Model.TeacherLabel &middot; @Model.Course.CurrentEnrollment / @Model.Course.MaxCapacity @T.Pick("seats", "chỗ")
+        </p>
+    </div>
+    <div class="header-actions">
+        <a asp-action="ExportRosterCsv" asp-route-id="@Model.Course.CourseCode" class="btn-ui btn-secondary-ui">
+            <i data-lucide="download"></i>
+            <span>@T.Pick("Export roster CSV", "Xuất danh sách CSV")</span>
+        </a>
+        <a asp-action="Index" class="btn-ui btn-secondary-ui">@T.Pick("Back to courses", "Về danh mục khóa học")</a>
+    </div>
+</div>
+
+<section class="surface-card">
+    <div class="surface-header">
+        <div>
+            <h2 class="surface-title">@T.Pick("Enrolled students & grading", "Sinh viên theo học & Chấm điểm")</h2>
+            <div class="surface-subtitle">@Model.Students.Count @T.Pick("student(s) currently registered; enter a score (0-100) to record or update a grade", "sinh viên đang học; nhập điểm (0-100) để ghi nhận hoặc cập nhật kết quả")</div>
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>@T.Pick("Student ID", "Mã SV")</th>
+                    <th>@T.Pick("Student name", "Họ tên sinh viên")</th>
+                    <th class="col-num">GPA</th>
+                    <th>@T.Pick("Current grade", "Điểm hiện tại")</th>
+                    <th>@T.Pick("Record / update grade", "Chấm / cập nhật điểm")</th>
+                    <th class="col-actions">@T.Pick("Records", "Hồ sơ")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Students.Count == 0)
+                {
+                    <tr>
+                        <td colspan="6" class="empty-cell">@T.Pick("No students are currently enrolled in this course.", "Hiện chưa có sinh viên nào đăng ký khóa học này.")</td>
+                    </tr>
+                }
+                @foreach (var s in Model.Students)
+                {
+                    Model.LatestGradesByStudent.TryGetValue(s.StudentId, out var currentGrade);
+                    <tr>
+                        <td><span class="code-tag">@s.StudentId</span></td>
+                        <td>
+                            <div style="font-weight: 500;">@s.StudentName</div>
+                            <div style="font-size: 12px; color: var(--text-muted);">@s.StudentEmail</div>
+                        </td>
+                        <td class="col-num">@s.Gpa.ToString("F2")</td>
+                        <td>
+                            @if (currentGrade != null)
+                            {
+                                var chipClass = currentGrade.GradePoints >= 3.0 ? "status-pass" : currentGrade.GradePoints >= 2.0 ? "status-warn" : "status-fail";
+                                <span class="status-chip @chipClass mono-num">@currentGrade.NumericScore.ToString("F1") (@currentGrade.LetterGrade)</span>
+                                <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">@currentGrade.Semester</div>
+                            }
+                            else
+                            {
+                                <span class="status-chip status-neutral">@T.Pick("Ungraded", "Chưa có điểm")</span>
+                            }
+                        </td>
+                        <td>
+                            <form asp-controller="Grades" asp-action="Record" method="post" class="inline-role-form" style="flex-wrap: wrap;">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="StudentId" value="@s.StudentId" />
+                                <input type="hidden" name="CourseCode" value="@Model.Course.CourseCode" />
+                                <input type="text" name="Semester" value="@(currentGrade?.Semester ?? Model.DefaultSemester)" class="form-control-ui mono-num" style="width: 92px; height: 30px; font-size: 12px;" aria-label="@T.Pick("Semester for", "Học kỳ cho") @s.StudentId" />
+                                <input type="number" name="NumericScore" step="0.5" min="0" max="100" value="@(currentGrade != null ? currentGrade.NumericScore.ToString("F1", System.Globalization.CultureInfo.InvariantCulture) : "")" placeholder="0-100" class="form-control-ui mono-num" style="width: 82px; height: 30px; font-size: 12px;" required aria-label="@T.Pick("Score for", "Điểm số cho") @s.StudentId" />
+                                <input type="text" name="Remarks" value="@(currentGrade?.Remarks ?? "")" placeholder="@T.Pick("Remarks", "Nhận xét")" class="form-control-ui" style="width: 140px; height: 30px; font-size: 12px;" aria-label="@T.Pick("Remarks for", "Nhận xét cho") @s.StudentId" />
+                                <button type="submit" class="btn-ui btn-primary-ui btn-sm-ui">@T.Pick("Save", "Lưu")</button>
+                            </form>
+                        </td>
+                        <td class="col-actions">
+                            <div class="action-group">
+                                <a asp-controller="Students" asp-action="Details" asp-route-id="@s.StudentId" class="btn-ui btn-secondary-ui btn-sm-ui">@T.Pick("Profile", "Hồ sơ")</a>
+                                <a asp-controller="Grades" asp-action="Transcript" asp-route-studentId="@s.StudentId" class="btn-ui btn-secondary-ui btn-sm-ui">@T.Pick("Transcript", "Bảng điểm")</a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

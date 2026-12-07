@@ -1,0 +1,29 @@
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = T.Pick("Access denied", "Không có quyền truy cập");
+    var returnUrl = ViewData["ReturnUrl"] as string;
+}
+
+<section class="auth-card">
+    <div class="auth-card-header">
+        <span class="status-chip status-fail" style="margin-bottom: var(--space-3);">@T.Pick("403 Forbidden", "403 Từ chối truy cập")</span>
+        <h1 class="auth-title">@T.Pick("Access denied", "Không có quyền truy cập")</h1>
+        <p class="auth-subtitle">@T.Pick("Your current account role does not have permission to open this resource", "Vai trò tài khoản hiện tại của bạn không được phép mở trang này")</p>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(returnUrl))
+    {
+        <div style="background: var(--bg-canvas); border: 1px solid var(--border-hairline); border-radius: var(--radius-md); padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4);">
+            <div style="font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px;">@T.Pick("Requested path", "Đường dẫn yêu cầu")</div>
+            <div class="code-tag">@returnUrl</div>
+        </div>
+    }
+
+    <div class="form-actions" style="justify-content: flex-start; border-top: 0; padding-top: 0;">
+        <a asp-controller="Dashboard" asp-action="Index" class="btn-ui btn-primary-ui">
+            <i data-lucide="layout-dashboard"></i>
+            <span>@T.Pick("Go to dashboard", "Về bảng điều khiển")</span>
+        </a>
+        <a asp-controller="Account" asp-action="Login" class="btn-ui btn-secondary-ui">@T.Pick("Sign in with another account", "Đăng nhập tài khoản khác")</a>
+    </div>
+</section>

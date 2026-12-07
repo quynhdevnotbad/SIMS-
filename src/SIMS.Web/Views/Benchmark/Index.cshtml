@@ -1,0 +1,170 @@
+@model BenchmarkResultViewModel
+@{
+    ViewData["Title"] = T.Pick("Cache benchmark", "Đo hiệu năng bộ đệm");
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@T.Pick("Cache benchmark", "Đo hiệu năng bộ đệm")</h1>
+        <p class="page-subtitle">@T.Pick("Measures direct EF Core database queries against the CachingStudentRepository Decorator", "So sánh độ trễ truy vấn trực tiếp EF Core với CachingStudentRepository Decorator")</p>
+    </div>
+    <div class="header-actions">
+        <a href="/api/benchmark/cache?studentId=@Model.TargetStudentId&iterations=@Model.Iterations" target="_blank" rel="noopener" class="btn-ui btn-secondary-ui">
+            <i data-lucide="braces"></i>
+            <span>JSON API</span>
+        </a>
+    </div>
+</div>
+
+@if (Model.ErrorMessage != null)
+{
+    <div class="notice-banner notice-fail" role="alert" aria-live="assertive">
+        <span>@Model.ErrorMessage</span>
+    </div>
+}
+
+<div class="split-form">
+    <section class="surface-card">
+        <div class="surface-header">
+            <div>
+                <h2 class="surface-title">@T.Pick("Benchmark parameters", "Tham số đo kiểm")</h2>
+                <div class="surface-subtitle">@T.Pick("Evicts target key before running cold vs warm reads", "Xóa khóa mục tiêu trước khi đo đọc lạnh và đọc nóng từ bộ đệm")</div>
+            </div>
+        </div>
+        <div class="surface-body">
+            <form asp-action="Run" method="post" class="form-stack">
+                @Html.AntiForgeryToken()
+
+                <div>
+                    <label class="field-label" for="benchStudent">@T.Pick("Target student", "Sinh viên cần đo")</label>
+                    <select id="benchStudent" name="targetStudentId" class="form-select-ui">
+                        @foreach (var s in Model.AvailableStudents)
+                        {
+                            <option value="@s.StudentId" selected="@(Model.TargetStudentId == s.StudentId)">
+                                @s.StudentId - @s.FullName
+                            </option>
+                        }
+                    </select>
+                </div>
+
+                <div>
+                    <label class="field-label" for="benchIter">@T.Pick("Iterations (10 to 2,000)", "Số vòng lặp (10 đến 2,000)")</label>
+                    <input id="benchIter" type="number" name="iterations" value="@Model.Iterations" min="10" max="2000" class="form-control-ui mono-num" />
+                    <div class="field-hint">@T.Pick("Runs N direct EF Core lookups and N cached Decorator lookups.", "Chạy N lần truy vấn EF Core trực tiếp và N lần đọc qua Decorator.")</div>
+                </div>
+
+                <button type="submit" class="btn-ui btn-primary-ui" style="width: 100%;">
+                    <i data-lucide="play"></i>
+                    <span>@T.Pick("Run benchmark", "Chạy đo kiểm")</span>
+                </button>
+            </form>
+        </div>
+    </section>
+
+    <section class="surface-card">
+        <div class="surface-header">
+            <div>
+                <h2 class="surface-title">@T.Pick("Latency comparison", "So sánh độ trễ")</h2>
+                <div class="surface-subtitle">@T.Pick("Lower milliseconds indicate faster read response", "Giá trị mili-giây nhỏ hơn biểu thị tốc độ đọc nhanh hơn")</div>
+            </div>
+            @if (Model.HasRun)
+            {
+                <span class="status-chip status-pass">@Model.SpeedupFactor.ToString("F1")x @T.Pick("speedup", "nhanh hơn")</span>
+            }
+        </div>
+        <div class="surface-body">
+            @if (!Model.HasRun)
+            {
+                <p style="margin: 0; color: var(--text-muted);">
+                    @T.Pick("Run the benchmark on the left to compare cold database lookups against warm memory cache hits.", "Nhấn chạy đo kiểm ở bên trái để so sánh tốc độ truy vấn DB trực tiếp với đọc từ bộ nhớ đệm.")
+                </p>
+            }
+            else
+            {
+                <div class="chart-container" style="height: 200px; margin-bottom: 20px;">
+                    <canvas id="benchmarkChart" aria-label="@T.Pick("Cache latency comparison chart", "Biểu đồ so sánh độ trễ bộ đệm")" role="img"></canvas>
+                </div>
+
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>@T.Pick("Operation", "Phép đo")</th>
+                                <th class="col-num">@T.Pick("Latency (ms)", "Độ trễ (ms)")</th>
+                                <th>@T.Pick("Layer", "Tầng xử lý")</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>@T.Pick("Cold read (cache miss)", "Đọc lạnh (chưa có cache)")</td>
+                                <td class="col-num">@Model.ColdDbReadMs.ToString("F4")</td>
+                                <td style="color: var(--text-secondary);">EF Core SQLite + cache fill</td>
+                            </tr>
+                            <tr>
+                                <td>@T.Pick("Warm read (single hit)", "Đọc nóng (trúng cache)")</td>
+                                <td class="col-num" style="color: var(--accent); font-weight: 500;">@Model.WarmCacheReadMs.ToString("F4")</td>
+                                <td style="color: var(--text-secondary);">CachingStudentRepository</td>
+                            </tr>
+                            <tr>
+                                <td>@T.Format("Average direct DB ({0} runs)", "Trung bình đọc DB trực tiếp ({0} lần)", Model.Iterations)</td>
+                                <td class="col-num">@Model.AvgDbReadMs.ToString("F4")</td>
+                                <td style="color: var(--text-secondary);">EfStudentRepository</td>
+                            </tr>
+                            <tr>
+                                <td style="font-weight: 500;">@T.Format("Average cache hit ({0} runs)", "Trung bình đọc qua Cache ({0} lần)", Model.Iterations)</td>
+                                <td class="col-num" style="color: var(--status-pass); font-weight: 600;">@Model.AvgCacheReadMs.ToString("F5")</td>
+                                <td style="color: var(--text-secondary);">IMemoryCache Decorator</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </section>
+</div>
+
+@if (Model.HasRun)
+{
+    @section Scripts {
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+        <script>
+            (function () {
+                const ctx = document.getElementById('benchmarkChart');
+                if (!ctx || !window.Chart) return;
+                new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: [
+                            @Html.Raw(System.Text.Json.JsonSerializer.Serialize(T.Pick("Avg direct DB read", "TB đọc DB trực tiếp"))),
+                            @Html.Raw(System.Text.Json.JsonSerializer.Serialize(T.Pick("Avg cache Decorator hit", "TB đọc qua Cache Decorator")))
+                        ],
+                        datasets: [{
+                            label: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(T.Pick("Average latency (ms)", "Độ trễ trung bình (ms)"))),
+                            data: [@Model.AvgDbReadMs.ToString(System.Globalization.CultureInfo.InvariantCulture), @Model.AvgCacheReadMs.ToString(System.Globalization.CultureInfo.InvariantCulture)],
+                            backgroundColor: ['#D6CFC2', '#0F766E'],
+                            borderRadius: 4,
+                            barThickness: 28
+                        }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: {
+                                beginAtZero: true,
+                                grid: { color: 'rgba(31, 27, 22, 0.08)' },
+                                ticks: { color: '#7B7266', font: { family: "'IBM Plex Mono', monospace", size: 12 } }
+                            },
+                            y: {
+                                grid: { display: false },
+                                ticks: { color: '#1F1B16', font: { family: "'IBM Plex Sans', sans-serif", size: 13 } }
+                            }
+                        }
+                    }
+                });
+            })();
+        </script>
+    }
+}

@@ -1,0 +1,111 @@
+@model AuditLogListViewModel
+@{
+    ViewData["Title"] = T.Pick("Audit log", "Nhật ký kiểm toán");
+    var p = Model.Paged;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@T.Pick("Activity log", "Nhật ký hoạt động")</h1>
+        <p class="page-subtitle">
+            @if (p.TotalCount > 0)
+            {
+                <span>@T.Format("Showing {0}-{1} of {2} recorded events", "Hiển thị {0}-{1} trên tổng {2} sự kiện đã ghi nhận", p.StartItem, p.EndItem, p.TotalCount.ToString("N0"))</span>
+            }
+            else
+            {
+                <span>@T.Pick("Enrollment, grading, and account activity history", "Lịch sử đăng ký khóa học, chấm điểm và quản lý tài khoản")</span>
+            }
+        </p>
+    </div>
+</div>
+
+<section class="surface-card">
+    <div class="toolbar">
+        <form method="get" class="toolbar-form">
+            <div class="field-dept">
+                <label class="field-label" for="eventTypeFilter">@T.Pick("Event type", "Loại sự kiện")</label>
+                <select id="eventTypeFilter" name="eventType" class="form-select-ui">
+                    <option value="">@T.Pick("All events", "Tất cả sự kiện")</option>
+                    @foreach (var et in Model.AvailableEventTypes)
+                    {
+                        <option value="@et" selected="@(Model.EventType == et)">@et</option>
+                    }
+                </select>
+            </div>
+            <div style="width: 120px;">
+                <label class="field-label" for="auditPageSize">@T.Pick("Rows / page", "Dòng / trang")</label>
+                <select id="auditPageSize" name="pageSize" class="form-select-ui">
+                    @foreach (var sz in new[] { 20, 50, 100 })
+                    {
+                        <option value="@sz" selected="@(p.PageSize == sz)">@sz</option>
+                    }
+                </select>
+            </div>
+            <button type="submit" class="btn-ui btn-primary-ui">@T.Pick("Filter", "Lọc")</button>
+            @if (!string.IsNullOrWhiteSpace(Model.EventType))
+            {
+                <a asp-action="Index" class="btn-ui btn-secondary-ui">@T.Pick("Clear", "Xóa lọc")</a>
+            }
+        </form>
+    </div>
+
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th class="col-num">ID</th>
+                    <th>@T.Pick("Time (GMT+7)", "Thời gian (GMT+7)")</th>
+                    <th>@T.Pick("Event", "Sự kiện")</th>
+                    <th>@T.Pick("Student", "Sinh viên")</th>
+                    <th>@T.Pick("Course", "Khóa học")</th>
+                    <th>@T.Pick("Details", "Chi tiết")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (p.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="6" class="empty-cell">@T.Pick("Audit events appear here after a student enrolls in a course.", "Nhật ký sự kiện sẽ xuất hiện tại đây sau khi sinh viên đăng ký khóa học hoặc được chấm điểm.")</td>
+                    </tr>
+                }
+                @foreach (var log in p.Items)
+                {
+                    <tr>
+                        <td class="col-num">@log.Id</td>
+                        <td class="mono-num" style="white-space: nowrap; color: var(--text-secondary);">@TimeFormatHelper.FormatDateTimeWithSeconds(log.Timestamp)</td>
+                        <td><span class="status-chip status-neutral">@log.EventType</span></td>
+                        <td>
+                            <span class="code-tag">@log.StudentId</span>
+                            <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">@log.StudentName</div>
+                        </td>
+                        <td>
+                            <span class="code-tag">@log.CourseCode</span>
+                            <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">@log.CourseTitle</div>
+                        </td>
+                        <td style="font-size: 13px; color: var(--text-secondary);">@log.Details</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        @if (p.TotalCount > 0)
+        {
+            <nav class="pagination-bar" aria-label="@T.Pick("Audit log pagination", "Phân trang nhật ký kiểm toán")">
+                <div class="pagination-info mono-num">
+                    @T.Format("Page {0} of {1}", "Trang {0} / {1}", p.Page, p.TotalPages) &middot; @p.TotalCount.ToString("N0") @T.Pick("total", "tổng")
+                </div>
+                <div class="pagination-controls">
+                    @if (p.HasPrevious)
+                    {
+                        <a class="btn-ui btn-secondary-ui btn-sm-ui" asp-action="Index" asp-route-eventType="@Model.EventType" asp-route-page="@(p.Page - 1)" asp-route-pageSize="@p.PageSize">@T.Pick("Previous", "Trước")</a>
+                    }
+                    @if (p.HasNext)
+                    {
+                        <a class="btn-ui btn-secondary-ui btn-sm-ui" asp-action="Index" asp-route-eventType="@Model.EventType" asp-route-page="@(p.Page + 1)" asp-route-pageSize="@p.PageSize">@T.Pick("Next", "Sau")</a>
+                    }
+                </div>
+            </nav>
+        }
+    </div>
+</section>

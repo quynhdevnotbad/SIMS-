@@ -1,0 +1,199 @@
+@model EmailOutboxListViewModel
+@using SIMS.Infrastructure.Email
+@{
+    ViewData["Title"] = T.Pick("Email outbox", "Lịch sử gửi email");
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@T.Pick("Email outbox", "Lịch sử gửi email")</h1>
+        <p class="page-subtitle">
+            @T.Pick("Asynchronous email delivery queue with retry tracking", "Hàng đợi gửi email bất đồng bộ có theo dõi trạng thái và gửi lại")
+            · <span class="code-tag">@Model.SmtpHostLabel</span>
+        </p>
+    </div>
+    <div class="header-actions">
+        @if (Model.Counts.Pending > 0)
+        {
+            <form asp-action="ClearPendingDemo" method="post" style="display: inline;">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn-ui btn-secondary-ui" title="@T.Pick("Remove pending emails addressed to .local/demo domains", "Xóa các email đang chờ gửi tới địa chỉ demo .local")">
+                    <i data-lucide="trash-2"></i>
+                    <span>@T.Pick("Clear demo queue", "Dọn hàng đợi demo")</span>
+                </button>
+            </form>
+        }
+        <form asp-action="ProcessNow" method="post" style="display: inline;">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn-ui btn-secondary-ui">
+                <i data-lucide="send"></i>
+                <span>@T.Pick("Process pending now", "Xử lý hàng đợi ngay")</span>
+            </button>
+        </form>
+        <a asp-controller="Announcements" asp-action="Index" class="btn-ui btn-primary-ui">
+            <i data-lucide="megaphone"></i>
+            <span>@T.Pick("Send announcement", "Gửi thông báo chung")</span>
+        </a>
+    </div>
+</div>
+
+@if (!Model.IsSmtpConfigured)
+{
+    <div class="notice-banner notice-info" role="status">
+        <i data-lucide="info"></i>
+        <span>
+            @T.Pick(
+                "SMTP credentials are not configured yet. Emails are safely rendered to local preview files under data/dev-emails/. See README.md for Gmail App Password setup.",
+                "Chưa cấu hình mật khẩu ứng dụng SMTP. Các email được lưu bản xem trước HTML/text tại thư mục data/dev-emails/. Xem hướng dẫn cấu hình Gmail SMTP trong README.md.")
+        </span>
+    </div>
+}
+
+<section class="stats-grid" aria-label="@T.Pick("Email outbox metrics", "Thống kê hàng đợi email")">
+    <article class="stat-card">
+        <div class="stat-label">@T.Pick("Total queued", "Tổng email")</div>
+        <div class="stat-value mono-num">@Model.Counts.Total</div>
+    </article>
+    <article class="stat-card">
+        <div class="stat-label">@T.Pick("Pending", "Đang chờ gửi")</div>
+        <div class="stat-value mono-num">@Model.Counts.Pending</div>
+    </article>
+    <article class="stat-card">
+        <div class="stat-label">@T.Pick("Sent", "Đã gửi")</div>
+        <div class="stat-value mono-num">@Model.Counts.Sent</div>
+    </article>
+    <article class="stat-card">
+        <div class="stat-label">@T.Pick("Failed", "Thất bại")</div>
+        <div class="stat-value mono-num">@Model.Counts.Failed</div>
+    </article>
+</section>
+
+<section class="surface-card" style="margin-bottom: 16px;">
+    <div class="surface-body">
+        <form method="get" asp-action="Index" class="filter-bar">
+            <input type="text" name="search" value="@Model.Search" class="form-control-ui" placeholder="@T.Pick("Search recipient or subject...", "Tìm email người nhận hoặc tiêu đề...")" style="max-width: 280px;" />
+            <select name="status" class="form-select-ui" style="max-width: 170px;">
+                <option value="">@T.Pick("All statuses", "Tất cả trạng thái")</option>
+                <option value="Pending" selected="@(Model.Status == "Pending")">@T.Pick("Pending", "Đang chờ")</option>
+                <option value="Sent" selected="@(Model.Status == "Sent")">@T.Pick("Sent", "Đã gửi")</option>
+                <option value="Failed" selected="@(Model.Status == "Failed")">@T.Pick("Failed", "Thất bại")</option>
+            </select>
+            <select name="category" class="form-select-ui" style="max-width: 220px;">
+                <option value="">@T.Pick("All categories", "Tất cả loại email")</option>
+                <option value="@EmailCategories.AccountCreated" selected="@(Model.Category == EmailCategories.AccountCreated)">@T.Pick("Account created", "Cấp tài khoản")</option>
+                <option value="@EmailCategories.PasswordReset" selected="@(Model.Category == EmailCategories.PasswordReset)">@T.Pick("Password reset", "Đặt lại mật khẩu")</option>
+                <option value="@EmailCategories.EnrollmentConfirmed" selected="@(Model.Category == EmailCategories.EnrollmentConfirmed)">@T.Pick("Enrollment confirmed", "Xác nhận đăng ký khóa học")</option>
+                <option value="@EmailCategories.EnrollmentDropped" selected="@(Model.Category == EmailCategories.EnrollmentDropped)">@T.Pick("Enrollment dropped", "Hủy đăng ký khóa học")</option>
+                <option value="@EmailCategories.TeacherCourseAssigned" selected="@(Model.Category == EmailCategories.TeacherCourseAssigned)">@T.Pick("Teacher assigned", "Phân công khóa học")</option>
+                <option value="@EmailCategories.SchoolAnnouncement" selected="@(Model.Category == EmailCategories.SchoolAnnouncement)">@T.Pick("School announcement", "Thông báo chung")</option>
+            </select>
+            <button type="submit" class="btn-ui btn-secondary-ui">@T.Pick("Filter", "Lọc")</button>
+            <a asp-action="Index" class="btn-ui btn-secondary-ui">@T.Pick("Reset", "Xóa lọc")</a>
+        </form>
+    </div>
+</section>
+
+<section class="surface-card">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>@T.Pick("Recipient", "Người nhận")</th>
+                    <th>@T.Pick("Subject", "Tiêu đề")</th>
+                    <th>@T.Pick("Category", "Phân loại")</th>
+                    <th>@T.Pick("Status", "Trạng thái")</th>
+                    <th>@T.Pick("Created (GMT+7)", "Thời điểm tạo (GMT+7)")</th>
+                    <th class="col-actions">@T.Pick("Action", "Thao tác")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="7" style="text-align: center; color: var(--text-muted); padding: 28px;">
+                            @T.Pick("No emails recorded in the outbox yet.", "Chưa có email nào trong hàng đợi.")
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var e in Model.Items)
+                    {
+                        var chipClass = e.Status == "Sent" ? "status-pass" : (e.Status == "Failed" ? "status-fail" : "status-neutral");
+                        <tr>
+                            <td class="mono-num">@e.Id</td>
+                            <td>
+                                <div style="font-weight: 500;">@(string.IsNullOrWhiteSpace(e.RecipientName) ? e.RecipientEmail : e.RecipientName)</div>
+                                <div style="font-size: 12px; color: var(--text-secondary);">@e.RecipientEmail</div>
+                            </td>
+                            <td>
+                                <div>@e.Subject</div>
+                                @if (!string.IsNullOrWhiteSpace(e.LastError))
+                                {
+                                    <div style="font-size: 11.5px; color: var(--danger); margin-top: 2px;">@e.LastError</div>
+                                }
+                            </td>
+                            <td><span class="code-tag">@e.Category</span></td>
+                            <td>
+                                <span class="status-chip @chipClass">@e.Status</span>
+                                <span class="mono-num" style="font-size: 11.5px; color: var(--text-muted); margin-left: 4px;">@e.AttemptCount/@e.MaxAttempts</span>
+                            </td>
+                            <td class="mono-num" style="font-size: 12px; color: var(--text-secondary);">
+                                @TimeFormatHelper.FormatDateTimeWithSeconds(e.CreatedAtUtc)
+                                @if (e.SentAtUtc.HasValue)
+                                {
+                                    <div style="color: var(--accent);">@T.Pick("Sent", "Đã gửi"): @TimeFormatHelper.FormatTimeOnly(e.SentAtUtc.Value)</div>
+                                }
+                            </td>
+                            <td class="col-actions">
+                                @if (e.Status == "Pending")
+                                {
+                                    <form asp-action="SendNow" method="post" style="display: inline;">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@e.Id" />
+                                        <button type="submit" class="btn-ui btn-primary-ui btn-sm-ui">@T.Pick("Send now", "Gửi ngay")</button>
+                                    </form>
+                                }
+                                else if (e.Status == "Failed")
+                                {
+                                    <form asp-action="Retry" method="post" style="display: inline;">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@e.Id" />
+                                        <button type="submit" class="btn-ui btn-secondary-ui btn-sm-ui">@T.Pick("Retry", "Gửi lại")</button>
+                                    </form>
+                                }
+                                else if (!MailKitSmtpEmailSender.IsDemoOrLocalDomain(e.RecipientEmail))
+                                {
+                                    <form asp-action="SendNow" method="post" style="display: inline;">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@e.Id" />
+                                        <button type="submit" class="btn-ui btn-secondary-ui btn-sm-ui">@T.Pick("Resend", "Gửi lại")</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.TotalPages > 1)
+    {
+        <div class="surface-body" style="display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--border-subtle);">
+            <span style="font-size: 13px; color: var(--text-secondary);">
+                @T.Pick("Showing", "Hiển thị") @Model.StartItem-@Model.EndItem / @Model.TotalCount
+            </span>
+            <div style="display: flex; gap: 8px;">
+                @if (Model.Page > 1)
+                {
+                    <a class="btn-ui btn-secondary-ui btn-sm-ui" asp-action="Index" asp-route-status="@Model.Status" asp-route-category="@Model.Category" asp-route-search="@Model.Search" asp-route-page="@(Model.Page - 1)" asp-route-pageSize="@Model.PageSize">@T.Pick("Previous", "Trước")</a>
+                }
+                @if (Model.Page < Model.TotalPages)
+                {
+                    <a class="btn-ui btn-secondary-ui btn-sm-ui" asp-action="Index" asp-route-status="@Model.Status" asp-route-category="@Model.Category" asp-route-search="@Model.Search" asp-route-page="@(Model.Page + 1)" asp-route-pageSize="@Model.PageSize">@T.Pick("Next", "Sau")</a>
+                }
+            </div>
+        </div>
+    }
+</section>

@@ -1,0 +1,184 @@
+@model AnnouncementComposeViewModel
+@using SIMS.Infrastructure.Services
+@{
+    ViewData["Title"] = T.Pick("School announcements", "Thông báo chung");
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@T.Pick("School announcements", "Gửi thông báo chung")</h1>
+        <p class="page-subtitle">@T.Pick("Compose an announcement, preview the exact recipient count, then confirm to queue delivery via Email Outbox", "Soạn thông báo, xem trước số lượng người nhận rồi xác nhận đưa vào hàng đợi gửi email")</p>
+    </div>
+    <div class="header-actions">
+        <a asp-controller="Emails" asp-action="Index" class="btn-ui btn-secondary-ui">
+            <i data-lucide="mail"></i>
+            <span>@T.Pick("Email outbox", "Lịch sử email")</span>
+        </a>
+    </div>
+</div>
+
+@if (Model.Preview != null && Model.Preview.Success)
+{
+    <section class="surface-card" style="margin-bottom: 18px; border: 2px solid var(--accent);">
+        <div class="surface-body">
+            <h2 style="font-size: 16px; font-weight: 600; margin: 0 0 8px;">
+                @T.Pick("Confirm announcement before sending", "Xem trước và xác nhận trước khi gửi")
+            </h2>
+            <p style="margin: 0 0 12px; color: var(--text-secondary);">
+                @T.Pick("Target group", "Nhóm người nhận"): <strong>@Model.Preview.TargetLabel</strong> ·
+                @T.Pick("Recipients", "Số lượng người nhận"): <strong class="mono-num">@Model.Preview.RecipientCount</strong>
+            </p>
+            <div style="background: var(--bg-canvas); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 12px 14px; margin-bottom: 12px;">
+                <div style="font-weight: 600; margin-bottom: 6px;">[SIMS] @Model.Subject</div>
+                <div style="white-space: pre-wrap; font-size: 13.5px;">@Model.Body</div>
+            </div>
+            @if (Model.Preview.SampleRecipients.Count > 0)
+            {
+                <div style="font-size: 12.5px; color: var(--text-secondary); margin-bottom: 14px;">
+                    <strong>@T.Pick("Sample recipients", "Danh sách người nhận mẫu") (@Model.Preview.SampleRecipients.Count / @Model.Preview.RecipientCount):</strong>
+                    <ul style="margin: 6px 0 0 18px; padding: 0;">
+                        @foreach (var r in Model.Preview.SampleRecipients)
+                        {
+                            <li>@r.FullName (<span class="mono-num">@r.RoleOrId</span>) — @r.Email</li>
+                        }
+                    </ul>
+                </div>
+            }
+            <form asp-action="Send" method="post" style="display: flex; gap: 10px; justify-content: flex-end;"
+                  data-confirm-title="@T.Pick("Send announcement emails?", "Xác nhận gửi thông báo qua email?")"
+                  data-confirm-body="@T.Format("Queue announcement '{0}' for {1} recipient(s) in group '{2}'? Emails cannot be recalled once delivered.", "Đưa thông báo '{0}' vào hàng đợi gửi tới {1} người nhận thuộc nhóm '{2}'? Email đã gửi đi sẽ không thể thu hồi.", Model.Subject, Model.Preview.RecipientCount, Model.Preview.TargetLabel)"
+                  data-confirm-action="@T.Format("Send to {0} recipient(s)", "Gửi tới {0} người nhận", Model.Preview.RecipientCount)"
+                  data-confirm-variant="primary">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="TargetType" />
+                <input type="hidden" asp-for="DepartmentId" />
+                <input type="hidden" asp-for="CourseCode" />
+                <input type="hidden" asp-for="StudentId" />
+                <input type="hidden" asp-for="Subject" />
+                <input type="hidden" asp-for="Body" />
+                <a asp-action="Index" class="btn-ui btn-secondary-ui">@T.Pick("Cancel", "Hủy")</a>
+                <button type="submit" class="btn-ui btn-primary-ui" disabled="@(Model.Preview.RecipientCount == 0)">
+                    <i data-lucide="send"></i>
+                    <span>@T.Pick("Confirm & queue emails", "Xác nhận gửi email") (@Model.Preview.RecipientCount)</span>
+                </button>
+            </form>
+        </div>
+    </section>
+}
+
+<section class="surface-card form-card">
+    <div class="surface-body">
+        <form asp-action="Preview" method="post" class="form-stack">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+
+            <div>
+                <label asp-for="TargetType" class="field-label">@T.Pick("Recipient group", "Nhóm người nhận")</label>
+                <select asp-for="TargetType" class="form-select-ui" id="targetTypeSelect">
+                    <option value="@AnnouncementTargetTypes.AllStudents">@T.Pick("All students", "Tất cả sinh viên")</option>
+                    <option value="@AnnouncementTargetTypes.SingleStudent">@T.Pick("Single student", "Một sinh viên cụ thể")</option>
+                    <option value="@AnnouncementTargetTypes.Department">@T.Pick("By department", "Theo Khoa")</option>
+                    <option value="@AnnouncementTargetTypes.Course">@T.Pick("By course", "Theo Khóa học")</option>
+                    <option value="@AnnouncementTargetTypes.AllTeachers">@T.Pick("All teachers", "Tất cả giảng viên")</option>
+                </select>
+                <span asp-validation-for="TargetType" class="field-error"></span>
+            </div>
+
+            <div id="studentSelectWrap" style="display: @(Model.TargetType == AnnouncementTargetTypes.SingleStudent ? "block" : "none");">
+                <label asp-for="StudentId" class="field-label">@T.Pick("Select student", "Chọn sinh viên nhận email")</label>
+                <input type="text" id="studentFilterInput" class="form-control-ui" style="margin-bottom: 8px;" placeholder="@T.Pick("Filter by Student ID, name, or email...", "Tìm nhanh theo mã SV, họ tên hoặc email...")" />
+                <select asp-for="StudentId" class="form-select-ui" id="studentSelect">
+                    <option value="">@T.Pick("-- Select student --", "-- Chọn sinh viên --")</option>
+                    @foreach (var s in Model.Students)
+                    {
+                        <option value="@s.StudentId">@s.StudentId - @s.FullName (@s.Email)</option>
+                    }
+                </select>
+            </div>
+
+            <div id="deptSelectWrap" style="display: @(Model.TargetType == AnnouncementTargetTypes.Department ? "block" : "none");">
+                <label asp-for="DepartmentId" class="field-label">@T.Pick("Department", "Khoa")</label>
+                <select asp-for="DepartmentId" class="form-select-ui">
+                    <option value="">@T.Pick("-- Select department --", "-- Chọn Khoa --")</option>
+                    @foreach (var d in Model.Departments)
+                    {
+                        <option value="@d.DepartmentId">@d.DepartmentId - @d.Name</option>
+                    }
+                </select>
+            </div>
+
+            <div id="courseSelectWrap" style="display: @(Model.TargetType == AnnouncementTargetTypes.Course ? "block" : "none");">
+                <label asp-for="CourseCode" class="field-label">@T.Pick("Course", "Khóa học")</label>
+                <select asp-for="CourseCode" class="form-select-ui">
+                    <option value="">@T.Pick("-- Select course --", "-- Chọn Khóa học --")</option>
+                    @foreach (var c in Model.Courses)
+                    {
+                        <option value="@c.CourseCode">@c.CourseCode - @c.Title</option>
+                    }
+                </select>
+            </div>
+
+            <div>
+                <label asp-for="Subject" class="field-label">@T.Pick("Subject", "Tiêu đề thông báo")</label>
+                <input asp-for="Subject" class="form-control-ui" placeholder="@T.Pick("e.g. Midterm schedule update for Spring 2026", "VD: Thông báo lịch thi giữa kỳ học kỳ Xuân 2026")" />
+                <span asp-validation-for="Subject" class="field-error"></span>
+            </div>
+
+            <div>
+                <label asp-for="Body" class="field-label">@T.Pick("Message body", "Nội dung thông báo")</label>
+                <textarea asp-for="Body" rows="6" class="form-control-ui" placeholder="@T.Pick("Write the announcement content...", "Nhập nội dung thông báo gửi tới sinh viên / giảng viên...")"></textarea>
+                <span asp-validation-for="Body" class="field-error"></span>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn-ui btn-primary-ui">
+                    <i data-lucide="eye"></i>
+                    <span>@T.Pick("Preview recipients", "Xem trước người nhận")</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</section>
+
+@section Scripts {
+<script>
+    (function () {
+        const sel = document.getElementById('targetTypeSelect');
+        const studentWrap = document.getElementById('studentSelectWrap');
+        const deptWrap = document.getElementById('deptSelectWrap');
+        const courseWrap = document.getElementById('courseSelectWrap');
+        const filterInput = document.getElementById('studentFilterInput');
+        const studentSelect = document.getElementById('studentSelect');
+        const allOptions = studentSelect
+            ? Array.from(studentSelect.options).map(o => ({ value: o.value, text: o.text, selected: o.selected }))
+            : [];
+
+        function sync() {
+            if (!sel) return;
+            if (studentWrap) studentWrap.style.display = sel.value === 'SingleStudent' ? 'block' : 'none';
+            if (deptWrap) deptWrap.style.display = sel.value === 'Department' ? 'block' : 'none';
+            if (courseWrap) courseWrap.style.display = sel.value === 'Course' ? 'block' : 'none';
+        }
+
+        if (filterInput && studentSelect) {
+            filterInput.addEventListener('input', function () {
+                const q = filterInput.value.trim().toLowerCase();
+                const currentVal = studentSelect.value;
+                studentSelect.innerHTML = '';
+                allOptions.forEach(function (opt, idx) {
+                    if (idx === 0 || !q || opt.text.toLowerCase().includes(q)) {
+                        const el = document.createElement('option');
+                        el.value = opt.value;
+                        el.text = opt.text;
+                        if (opt.value === currentVal) el.selected = true;
+                        studentSelect.appendChild(el);
+                    }
+                });
+            });
+        }
+
+        if (sel) sel.addEventListener('change', sync);
+        sync();
+    })();
+</script>
+}

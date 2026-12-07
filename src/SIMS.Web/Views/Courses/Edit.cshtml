@@ -1,0 +1,77 @@
+@model CourseFormViewModel
+@inject IDepartmentService DepartmentService
+@{
+    ViewData["Title"] = T.Pick("Edit course", "Chỉnh sửa khóa học");
+    var departments = await DepartmentService.GetAllAsync();
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@T.Pick("Edit course", "Chỉnh sửa khóa học")</h1>
+        <p class="page-subtitle">@T.Pick("Updating course", "Đang cập nhật khóa học") <span class="code-tag">@Model.CourseCode</span></p>
+    </div>
+    <div class="header-actions">
+        <a asp-action="Index" class="btn-ui btn-secondary-ui">@T.Pick("Back to list", "Về danh sách")</a>
+    </div>
+</div>
+
+<section class="surface-card form-card">
+    <div class="surface-body">
+        <form asp-action="Edit" method="post" class="form-stack">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+
+            <div>
+                <label asp-for="CourseCode" class="field-label">@T.Pick("Course code", "Mã khóa học")</label>
+                <input asp-for="CourseCode" class="form-control-ui mono-num" readonly />
+            </div>
+
+            <div>
+                <label asp-for="Title" class="field-label">@T.Pick("Course title", "Tên khóa học")</label>
+                <input asp-for="Title" class="form-control-ui" />
+                <span asp-validation-for="Title" class="field-error"></span>
+            </div>
+
+            <div class="form-grid-2">
+                <div>
+                    <label asp-for="Credits" class="field-label">@T.Pick("Credits (1 to 12)", "Số tín chỉ (1 đến 12)")</label>
+                    <input asp-for="Credits" type="number" min="1" max="12" class="form-control-ui mono-num" />
+                    <span asp-validation-for="Credits" class="field-error"></span>
+                </div>
+                <div>
+                    <label asp-for="MaxCapacity" class="field-label">@T.Pick("Max capacity", "Sĩ số tối đa")</label>
+                    <input asp-for="MaxCapacity" type="number" min="1" max="500" class="form-control-ui mono-num" />
+                    <span asp-validation-for="MaxCapacity" class="field-error"></span>
+                </div>
+            </div>
+
+            <div class="form-grid-2">
+                <div>
+                    <label asp-for="DepartmentId" class="field-label">@T.Pick("Department", "Khoa")</label>
+                    <select asp-for="DepartmentId" class="form-select-ui">
+                        @foreach (var d in departments)
+                        {
+                            <option value="@d.DepartmentId">@d.DepartmentId - @d.Name</option>
+                        }
+                    </select>
+                </div>
+
+                <div>
+                    <label asp-for="TeacherId" class="field-label">@T.Pick("Assigned teacher", "Giảng viên phụ trách")</label>
+                    <select asp-for="TeacherId" class="form-select-ui">
+                        <option value="">@T.Pick("Unassigned", "Chưa phân công")</option>
+                        @foreach (var t in Model.AvailableTeachers)
+                        {
+                            <option value="@t.TeacherId" selected="@(Model.TeacherId == t.TeacherId)">@t.TeacherId - @t.FullName (@t.DepartmentId)</option>
+                        }
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <a asp-action="Index" class="btn-ui btn-secondary-ui">@T.Pick("Cancel", "Hủy")</a>
+                <button type="submit" class="btn-ui btn-primary-ui">@T.Pick("Save changes", "Lưu thay đổi")</button>
+            </div>
+        </form>
+    </div>
+</section>

@@ -1,0 +1,219 @@
+@model TeacherDashboardViewModel
+@{
+    ViewData["Title"] = T.Pick("Teacher dashboard", "Bảng điều khiển Giảng viên");
+    var distinctStudents = Model.EnrolledStudents.Select(e => e.StudentId).Distinct(StringComparer.OrdinalIgnoreCase).Count();
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@T.Pick("Teacher workspace", "Không gian Giảng viên")</h1>
+        <p class="page-subtitle">
+            @T.Pick("Signed in as", "Đang đăng nhập với tài khoản") <strong>@Model.FullName</strong> (<span class="code-tag">@Model.TeacherId</span>, <span class="code-tag">@Model.DepartmentId</span>)
+        </p>
+    </div>
+    <div class="header-actions">
+        <a asp-controller="Courses" asp-action="Index" class="btn-ui btn-primary-ui">
+            <i data-lucide="book-open"></i>
+            <span>@T.Pick("My courses", "Khóa học phụ trách")</span>
+        </a>
+        <a asp-controller="Students" asp-action="Index" class="btn-ui btn-secondary-ui">
+            <i data-lucide="users"></i>
+            <span>@T.Pick("Enrolled students", "Sinh viên theo lớp")</span>
+        </a>
+    </div>
+</div>
+
+<section class="stats-grid" aria-label="@T.Pick("Teacher summary metrics", "Thống kê giảng dạy")">
+    <div class="stat-card">
+        <div class="stat-label">@T.Pick("Assigned courses", "Khóa học được phân công")</div>
+        <div class="stat-value is-accent">@Model.AssignedCourses.Count</div>
+        <div class="stat-meta">
+            <span>@T.Pick("Active term", "Học kỳ hiện tại")</span>
+            <a asp-controller="Courses" asp-action="Index">@T.Pick("View", "Xem")</a>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-label">@T.Pick("Enrolled students", "Sinh viên theo học")</div>
+        <div class="stat-value">@distinctStudents</div>
+        <div class="stat-meta">
+            <span>@T.Pick("Scoped to your courses", "Thuộc các lớp bạn dạy")</span>
+            <a asp-controller="Students" asp-action="Index">@T.Pick("Directory", "Danh sách")</a>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-label">@T.Pick("Total seat registrations", "Tổng lượt đăng ký")</div>
+        <div class="stat-value">@Model.EnrolledStudents.Count</div>
+        <div class="stat-meta">
+            <span>@T.Pick("Across assigned classes", "Trên các lớp phụ trách")</span>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-label">@T.Pick("Department", "Khoa")</div>
+        <div class="stat-value" style="font-size: 20px; padding-top: 6px;">@Model.DepartmentId</div>
+        <div class="stat-meta">
+            <span>@Model.Email</span>
+        </div>
+    </div>
+</section>
+
+<div class="split-main">
+    <section class="surface-card">
+        <div class="surface-header">
+            <div>
+                <h2 class="surface-title">@T.Pick("My assigned courses", "Các khóa học tôi phụ trách")</h2>
+                <div class="surface-subtitle">@T.Pick("Open any roster to grade enrolled students", "Mở danh sách lớp để chấm hoặc cập nhật điểm cho sinh viên")</div>
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>@T.Pick("Course ID", "Mã khóa học")</th>
+                        <th>@T.Pick("Course name", "Tên khóa học")</th>
+                        <th class="col-num">@T.Pick("Seats", "Sĩ số")</th>
+                        <th class="col-actions">@T.Pick("Roster & grades", "Lớp & điểm")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.AssignedCourses.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="4" class="empty-cell">@T.Pick("No courses are currently assigned to your teacher account.", "Hiện chưa có khóa học nào được phân công cho tài khoản của bạn.")</td>
+                        </tr>
+                    }
+                    @foreach (var c in Model.AssignedCourses)
+                    {
+                        <tr>
+                            <td><span class="code-tag">@c.CourseCode</span></td>
+                            <td style="font-weight: 500;">@c.Title</td>
+                            <td class="col-num">@c.CurrentEnrollment / @c.MaxCapacity</td>
+                            <td class="col-actions">
+                                <a asp-controller="Courses" asp-action="Roster" asp-route-id="@c.CourseCode" class="btn-ui btn-secondary-ui btn-sm-ui">@T.Pick("Open roster", "Mở danh sách")</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="surface-card">
+        <div class="surface-header">
+            <div>
+                <h2 class="surface-title">@T.Pick("Class seat overview", "Tổng quan sĩ số lớp học")</h2>
+                <div class="surface-subtitle">@T.Pick("Enrolled vs remaining capacity in your classes", "So sánh sinh viên đã đăng ký với sĩ số tối đa")</div>
+            </div>
+        </div>
+        <div class="surface-body">
+            @if (Model.AssignedCourses.Count == 0)
+            {
+                <div class="empty-state-box">
+                    <p class="empty-state-text">@T.Pick("Once an administrator assigns courses to your teacher ID, class seat utilization will appear here.", "Khi quản trị viên phân công khóa học cho mã giảng viên của bạn, biểu đồ sĩ số sẽ hiển thị tại đây.")</p>
+                </div>
+            }
+            else
+            {
+                <div class="chart-container" style="height: 220px;">
+                    <canvas id="teacherCourseChart" aria-label="@T.Pick("Bar chart showing enrolled versus open seats in your assigned courses", "Biểu đồ cột sĩ số các khóa học được phân công")" role="img"></canvas>
+                </div>
+                <details class="chart-summary-details">
+                    <summary>@T.Pick("Accessible text table for class seats", "Bảng dữ liệu văn bản sĩ số lớp")</summary>
+                    <div style="margin-top: var(--space-2);">
+                        @foreach (var c in Model.AssignedCourses)
+                        {
+                            <div class="mono-num">@c.CourseCode: @c.CurrentEnrollment @T.Pick("enrolled", "đã đăng ký") / @c.MaxCapacity @T.Pick("max", "tối đa")</div>
+                        }
+                    </div>
+                </details>
+            }
+        </div>
+    </section>
+</div>
+
+<section class="surface-card">
+    <div class="surface-header">
+        <div>
+            <h2 class="surface-title">@T.Pick("Students enrolled in my courses", "Sinh viên đã đăng ký các khóa học tôi dạy")</h2>
+            <div class="surface-subtitle">@T.Pick("Only students registered in courses you teach are visible here", "Chỉ hiển thị sinh viên thuộc các khóa học bạn được phân công giảng dạy")</div>
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>@T.Pick("Student ID", "Mã SV")</th>
+                    <th>@T.Pick("Student name", "Họ tên sinh viên")</th>
+                    <th>@T.Pick("Course ID", "Mã khóa học")</th>
+                    <th>@T.Pick("Course name", "Tên khóa học")</th>
+                    <th class="col-num">GPA</th>
+                    <th class="col-actions">@T.Pick("Actions", "Thao tác")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.EnrolledStudents.Count == 0)
+                {
+                    <tr>
+                        <td colspan="6" class="empty-cell">@T.Pick("No students are currently enrolled in your assigned courses.", "Hiện chưa có sinh viên nào đăng ký vào các khóa học bạn phụ trách.")</td>
+                    </tr>
+                }
+                @foreach (var row in Model.EnrolledStudents)
+                {
+                    <tr>
+                        <td><span class="code-tag">@row.StudentId</span></td>
+                        <td style="font-weight: 500;">@row.StudentName</td>
+                        <td><span class="code-tag">@row.CourseCode</span></td>
+                        <td>@row.CourseTitle</td>
+                        <td class="col-num">@row.Gpa.ToString("F2")</td>
+                        <td class="col-actions">
+                            <div class="action-group">
+                                <a asp-controller="Students" asp-action="Details" asp-route-id="@row.StudentId" class="btn-ui btn-secondary-ui btn-sm-ui">@T.Pick("Details", "Chi tiết")</a>
+                                <a asp-controller="Grades" asp-action="Transcript" asp-route-studentId="@row.StudentId" class="btn-ui btn-secondary-ui btn-sm-ui">@T.Pick("Transcript", "Bảng điểm")</a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@section Scripts {
+@if (Model.AssignedCourses.Count > 0)
+{
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script>
+    (function () {
+        const canvas = document.getElementById('teacherCourseChart');
+        if (!canvas || !window.Chart) return;
+        const labels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.AssignedCourses.Select(c => c.CourseCode)));
+        const enrolled = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.AssignedCourses.Select(c => c.CurrentEnrollment)));
+        const openSeats = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.AssignedCourses.Select(c => Math.Max(0, c.MaxCapacity - c.CurrentEnrollment))));
+
+        new Chart(canvas, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [
+                    { label: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(T.Pick("Enrolled", "Đã đăng ký"))), data: enrolled, backgroundColor: '#0F766E', borderRadius: 4, barPercentage: 0.48 },
+                    { label: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(T.Pick("Open seats", "Chỗ còn trống"))), data: openSeats, backgroundColor: '#E5DDD0', borderRadius: 4, barPercentage: 0.48 }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'top', align: 'end', labels: { color: '#5E554A', usePointStyle: true, boxWidth: 8 } }
+                },
+                scales: {
+                    x: { stacked: true, grid: { display: false }, ticks: { color: '#5E554A', font: { family: "'IBM Plex Mono', monospace", size: 12 } } },
+                    y: { stacked: true, beginAtZero: true, grid: { color: 'rgba(31, 27, 22, 0.08)' }, ticks: { precision: 0, color: '#7B7266' } }
+                }
+            }
+        });
+    })();
+</script>
+}
+}

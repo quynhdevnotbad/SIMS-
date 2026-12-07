@@ -1,0 +1,43 @@
+@model SidebarUserCardViewModel
+@{
+    var roleLabel = string.Equals(Model.Role, SimsRoles.Admin, StringComparison.OrdinalIgnoreCase)
+        ? T.Pick("Admin", "Quản trị")
+        : string.Equals(Model.Role, SimsRoles.Teacher, StringComparison.OrdinalIgnoreCase)
+            ? T.Pick("Teacher", "Giảng viên")
+            : T.Pick("Student", "Sinh viên");
+}
+<div class="sidebar-user-card" data-sidebar-user-card>
+    <a asp-controller="Account" asp-action="Profile" class="sidebar-user-profile-link" title="@T.Pick("Edit profile", "Sửa hồ sơ")">
+        <span class="avatar-monogram" data-sidebar-avatar aria-hidden="true">@Model.Initials</span>
+        <div class="sidebar-user-meta">
+            <span class="sidebar-user-name" data-sidebar-name title="@Model.DisplayName">@Model.DisplayName</span>
+            <span class="sidebar-user-email" data-sidebar-email title="@Model.Email">@Model.Email</span>
+            <div class="sidebar-user-role-row">
+                <span class="status-chip status-neutral sidebar-role-badge" data-sidebar-role-badge>@roleLabel</span>
+            </div>
+        </div>
+    </a>
+    <div class="sidebar-user-actions">
+        <div class="sidebar-user-action-grid">
+            <a asp-controller="Account" asp-action="Profile" class="btn-ui btn-secondary-ui btn-sm-ui">
+                <i data-lucide="user-pen"></i>
+                <span>@T.Pick("Profile", "Hồ sơ")</span>
+            </a>
+            <a asp-controller="Account" asp-action="ChangePassword" class="btn-ui btn-secondary-ui btn-sm-ui">
+                <i data-lucide="key-round"></i>
+                <span>@T.Pick("Password", "Mật khẩu")</span>
+            </a>
+        </div>
+        <form asp-controller="Account" asp-action="Logout" method="post" style="margin: 0;"
+              data-logout-form="true"
+              data-dirty-title="@T.Pick("Sign out with unsaved changes?", "Đăng xuất khi chưa lưu thay đổi?")"
+              data-dirty-body="@T.Pick("You have unsaved edits on this page. Signing out now will discard them.", "Bạn đang có dữ liệu chưa lưu trên trang này. Đăng xuất ngay sẽ làm mất các thay đổi đó.")"
+              data-dirty-action="@T.Pick("Sign out", "Đăng xuất")">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn-ui btn-secondary-ui btn-sm-ui" style="width: 100%;">
+                <i data-lucide="log-out"></i>
+                <span>@T.Pick("Sign out", "Đăng xuất")</span>
+            </button>
+        </form>
+    </div>
+</div>

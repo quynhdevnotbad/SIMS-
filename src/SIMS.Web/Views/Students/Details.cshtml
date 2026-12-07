@@ -1,0 +1,111 @@
+@model StudentDetailsViewModel
+@{
+    ViewData["Title"] = T.Format("Student {0}", "Sinh viên {0}", Model.Student.StudentId);
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@Model.Student.FullName</h1>
+        <p class="page-subtitle">@T.Pick("Student profile", "Hồ sơ sinh viên") <span class="code-tag">@Model.Student.StudentId</span> @T.Pick("in", "thuộc khoa") <span class="code-tag">@Model.Student.DepartmentId</span></p>
+    </div>
+    <div class="header-actions">
+        @if (Model.CanEditProfile)
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Student.StudentId" class="btn-ui btn-primary-ui">
+                <i data-lucide="pencil"></i>
+                <span>@T.Pick("Edit profile", "Sửa hồ sơ")</span>
+            </a>
+        }
+        @if (User.IsInRole(SIMS.Infrastructure.Identity.SimsRoles.Admin))
+        {
+            <a asp-controller="Announcements" asp-action="Index" asp-route-studentId="@Model.Student.StudentId" class="btn-ui btn-secondary-ui">
+                <i data-lucide="mail"></i>
+                <span>@T.Pick("Send email", "Gửi email")</span>
+            </a>
+        }
+        <a asp-controller="Grades" asp-action="Transcript" asp-route-studentId="@Model.Student.StudentId" class="btn-ui btn-secondary-ui">
+            <i data-lucide="award"></i>
+            <span>@T.Pick("Transcript", "Bảng điểm")</span>
+        </a>
+        <a asp-controller="Dashboard" asp-action="Index" class="btn-ui btn-secondary-ui">@T.Pick("Dashboard", "Bảng điều khiển")</a>
+    </div>
+</div>
+
+<div class="split-main">
+    <section class="surface-card">
+        <div class="surface-header">
+            <div>
+                <h2 class="surface-title">@T.Pick("Enrolled courses", "Các khóa học đã đăng ký")</h2>
+                <div class="surface-subtitle">@Model.Enrollments.Count @T.Pick("active registration(s)", "khóa học đang theo học")</div>
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>@T.Pick("Course code", "Mã khóa học")</th>
+                        <th>@T.Pick("Title", "Tên khóa học")</th>
+                        <th class="col-num">@T.Pick("Credits", "Tín chỉ")</th>
+                        <th>@T.Pick("Status", "Trạng thái")</th>
+                        <th>@T.Pick("Enrolled (GMT+7)", "Ngày đăng ký (GMT+7)")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Enrollments.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="5" class="empty-cell">@T.Pick("No courses registered for this student.", "Sinh viên này chưa đăng ký khóa học nào.")</td>
+                        </tr>
+                    }
+                    @foreach (var item in Model.Enrollments)
+                    {
+                        <tr>
+                            <td><span class="code-tag">@item.CourseCode</span></td>
+                            <td style="font-weight: 500;">@item.CourseTitle</td>
+                            <td class="col-num">@item.Credits</td>
+                            <td><span class="status-chip status-pass">@(item.Status == "Enrolled" ? T.Pick("Enrolled", "Đã đăng ký") : item.Status)</span></td>
+                            <td class="mono-num" style="color: var(--text-secondary);">@TimeFormatHelper.FormatDateTime(item.EnrolledAt)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="surface-card">
+        <div class="surface-header">
+            <div>
+                <h2 class="surface-title">@T.Pick("Academic record", "Thông tin học vụ")</h2>
+                <div class="surface-subtitle">@T.Pick("Verified registrar attributes", "Thông tin được xác thực từ cơ sở dữ liệu")</div>
+            </div>
+        </div>
+        <div class="surface-body">
+            <dl class="profile-dl">
+                <div>
+                    <dt>@T.Pick("Student ID", "Mã sinh viên")</dt>
+                    <dd><span class="code-tag">@Model.Student.StudentId</span></dd>
+                </div>
+                <div>
+                    <dt>@T.Pick("Department", "Khoa")</dt>
+                    <dd><span class="code-tag">@Model.Student.DepartmentId</span></dd>
+                </div>
+                <div>
+                    <dt>@T.Pick("Full name", "Họ và tên")</dt>
+                    <dd>@Model.Student.FullName</dd>
+                </div>
+                <div>
+                    <dt>Email</dt>
+                    <dd>@Model.Student.Email</dd>
+                </div>
+                <div>
+                    <dt>GPA</dt>
+                    <dd class="mono-num">@Model.Student.Gpa.ToString("F2")</dd>
+                </div>
+                <div>
+                    <dt>@T.Pick("Enrolled since", "Ngày nhập học")</dt>
+                    <dd class="mono-num">@Model.Student.EnrollmentDate.ToString("yyyy-MM-dd")</dd>
+                </div>
+            </dl>
+        </div>
+    </section>
+</div>

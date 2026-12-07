@@ -1,0 +1,163 @@
+@model LoginViewModel
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment HostEnv
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = T.Pick("Sign in", "Đăng nhập");
+    ViewData["AuthWide"] = true;
+}
+
+<aside class="auth-aside" aria-label="@T.Pick("SIMS overview", "Tổng quan hệ thống SIMS")">
+    <div style="display: flex; align-items: center; gap: 10px;">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <div>
+            <div class="brand-name">SIMS</div>
+            <div class="brand-sub">@T.Pick("Registrar workspace", "Cổng quản lý đào tạo")</div>
+        </div>
+    </div>
+
+    <div>
+        <h2 class="auth-aside-title">@T.Pick("Academic administration portal", "Cổng quản lý thông tin đào tạo")</h2>
+        <p class="auth-aside-copy">
+            @T.Pick(
+                "Centralized academic workspace for managing student records, departments, course enrollments, grades, and official school notifications.",
+                "Hệ thống quản lý tập trung hồ sơ sinh viên, khoa đào tạo, đăng ký khóa học, bảng điểm và thông báo chính thức của nhà trường.")
+        </p>
+    </div>
+
+    <ul class="auth-feature-list">
+        <li>
+            <i data-lucide="shield-check"></i>
+            <span>@T.Pick("Dedicated workspaces for Administrators, Teachers, and Students with scoped access.", "Không gian làm việc riêng biệt cho Quản trị viên, Giảng viên và Sinh viên.")</span>
+        </li>
+        <li>
+            <i data-lucide="award"></i>
+            <span>@T.Pick("Semester gradebooks, credit-weighted GPA transcripts, and automated eligibility checks.", "Quản lý bảng điểm theo học kỳ, tự tính GPA theo tín chỉ và kiểm tra điều kiện đăng ký khóa học.")</span>
+        </li>
+        <li>
+            <i data-lucide="mail-check"></i>
+            <span>@T.Pick("School-issued accounts with Google sign-in and automated academic email notifications.", "Tài khoản do nhà trường cấp phát, hỗ trợ đăng nhập Google và gửi thông báo học vụ tự động.")</span>
+        </li>
+    </ul>
+
+    @if (HostEnv.IsDevelopment())
+    {
+        <div class="auth-demo-box" style="background-color: var(--bg-card);" aria-label="@T.Pick("Development quick-fill demo accounts", "Tài khoản demo điền nhanh")">
+            <div class="auth-demo-title">@T.Pick("Development demo accounts (click to fill)", "Tài khoản demo môi trường phát triển (nhấn để điền)")</div>
+            <div class="auth-demo-grid">
+                <button type="button" class="demo-fill-btn" data-email="admin@sims.local" data-pass="Admin@123">
+                    <span class="status-chip status-neutral">@T.Pick("Admin", "Quản trị")</span>
+                    <span class="code-tag">admin@sims.local</span>
+                    <span class="mono-num">Admin@123</span>
+                </button>
+                <button type="button" class="demo-fill-btn" data-email="teacher@sims.local" data-pass="Teacher@123">
+                    <span class="status-chip status-neutral">@T.Pick("Teacher", "Giảng viên")</span>
+                    <span class="code-tag">teacher@sims.local</span>
+                    <span class="mono-num">Teacher@123</span>
+                </button>
+                <button type="button" class="demo-fill-btn" data-email="student@sims.local" data-pass="Student@123">
+                    <span class="status-chip status-neutral">@T.Pick("Student", "Sinh viên")</span>
+                    <span class="code-tag">student@sims.local</span>
+                    <span class="mono-num">Student@123</span>
+                </button>
+            </div>
+        </div>
+    }
+</aside>
+
+<section class="auth-card" aria-labelledby="loginHeading">
+    <div class="auth-card-header">
+        <h1 id="loginHeading" class="auth-title">@T.Pick("Sign in to SIMS", "Đăng nhập SIMS")</h1>
+        <p class="auth-subtitle">@T.Pick("Enter your credentials to open your assigned workspace", "Nhập thông tin tài khoản để truy cập không gian làm việc của bạn")</p>
+    </div>
+
+    <form asp-action="Login" method="post" class="form-stack">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="ReturnUrl" />
+
+        <div asp-validation-summary="ModelOnly" class="validation-summary-errors" role="alert" aria-live="assertive"></div>
+
+        <div>
+            <label asp-for="Email" class="field-label">@T.Pick("Email address", "Địa chỉ email")</label>
+            <input asp-for="Email" type="email" autocomplete="username" class="form-control-ui" placeholder="@T.Pick("name@sims.edu.vn", "ten.nguoidung@sims.edu.vn")" />
+            <span asp-validation-for="Email" class="field-error"></span>
+        </div>
+
+        <div>
+            <label asp-for="Password" class="field-label">@T.Pick("Password", "Mật khẩu")</label>
+            <input asp-for="Password" type="password" autocomplete="current-password" class="form-control-ui" placeholder="@T.Pick("Enter your password", "Nhập mật khẩu")" />
+            <span asp-validation-for="Password" class="field-error"></span>
+        </div>
+
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+            <label class="auth-check" style="margin: 0;">
+                <input asp-for="RememberMe" type="checkbox" />
+                <span>@T.Pick("Remember me on this device", "Ghi nhớ đăng nhập trên thiết bị này")</span>
+            </label>
+            <a href="/Account/ForgotPassword" style="font-size: 13px; font-weight: 500; color: var(--accent);">
+                @T.Pick("Forgot password?", "Quên mật khẩu?")
+            </a>
+        </div>
+
+        <button type="submit" class="btn-ui btn-primary-ui" style="width: 100%;">
+            <i data-lucide="log-in"></i>
+            <span>@T.Pick("Sign in", "Đăng nhập")</span>
+        </button>
+    </form>
+
+    <div style="display: flex; align-items: center; gap: 10px; margin: 16px 0; color: var(--text-muted); font-size: 12px;">
+        <span style="flex: 1; height: 1px; background: var(--border-subtle);"></span>
+        <span>@T.Pick("or", "hoặc")</span>
+        <span style="flex: 1; height: 1px; background: var(--border-subtle);"></span>
+    </div>
+
+    <form asp-action="ExternalLogin" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="provider" value="Google" />
+        <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+        <button type="submit" class="btn-ui btn-secondary-ui" style="width: 100%; justify-content: center; gap: 10px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65z"/>
+                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.44 1.14-4.06 1.14-3.12 0-5.77-2.11-6.72-4.95H1.28v3.1A12 12 0 0 0 12 24z"/>
+                <path fill="#FBBC05" d="M5.28 14.28A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.38-2.28v-3.1H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.38l4-3.1z"/>
+                <path fill="#EA4335" d="M12 4.77c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.94 1.19 15.23 0 12 0A12 12 0 0 0 1.28 6.62l4 3.1c.95-2.84 3.6-4.95 6.72-4.95z"/>
+            </svg>
+            <span>@T.Pick("Sign in with Google", "Đăng nhập bằng Google")</span>
+        </button>
+    </form>
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="notice-banner notice-fail" role="alert" style="margin-top: 12px;">
+            <i data-lucide="alert-circle"></i>
+            <span>@TempData["ErrorMessage"]</span>
+        </div>
+    }
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="notice-banner notice-pass" role="status" style="margin-top: 12px;">
+            <i data-lucide="check-circle-2"></i>
+            <span>@TempData["SuccessMessage"]</span>
+        </div>
+    }
+
+    <div class="auth-switch" style="font-size: 12.5px; color: var(--text-secondary);">
+        <span>@T.Pick("Accounts are provisioned by the Registrar / Administrator. Contact administration if you need access.", "Tài khoản do nhà trường cấp phát. Vui lòng liên hệ quản trị viên nếu bạn chưa được cấp tài khoản.")</span>
+    </div>
+</section>
+
+@section Scripts {
+@if (HostEnv.IsDevelopment())
+{
+<script>
+    document.querySelectorAll('.demo-fill-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const emailInput = document.getElementById('Email');
+            const passInput = document.getElementById('Password');
+            if (emailInput) emailInput.value = btn.getAttribute('data-email') || '';
+            if (passInput) passInput.value = btn.getAttribute('data-pass') || '';
+            if (emailInput) emailInput.focus();
+        });
+    });
+</script>
+}
+}

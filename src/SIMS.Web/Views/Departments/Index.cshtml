@@ -1,0 +1,79 @@
+@model List<DepartmentSummaryDto>
+@{
+    ViewData["Title"] = T.Pick("Departments", "Khoa");
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@T.Pick("Academic departments", "Danh mục khoa đào tạo")</h1>
+        <p class="page-subtitle">@Model.Count @T.Pick("academic department(s) managing faculty, courses, and students", "khoa đào tạo quản lý giảng viên, khóa học và sinh viên")</p>
+    </div>
+    <div class="header-actions">
+        <a asp-action="Create" class="btn-ui btn-primary-ui">
+            <i data-lucide="plus"></i>
+            <span>@T.Pick("Add department", "Thêm khoa")</span>
+        </a>
+    </div>
+</div>
+
+<section class="surface-card">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>@T.Pick("Department ID", "Mã khoa")</th>
+                    <th>@T.Pick("Name", "Tên khoa")</th>
+                    <th>@T.Pick("Description", "Mô tả")</th>
+                    <th class="col-num">@T.Pick("Students", "Sinh viên")</th>
+                    <th class="col-num">@T.Pick("Courses", "Khóa học")</th>
+                    <th class="col-num">@T.Pick("Teachers", "Giảng viên")</th>
+                    <th class="col-actions">@T.Pick("Actions", "Thao tác")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr>
+                        <td colspan="7" class="empty-cell">@T.Pick("No departments configured yet.", "Chưa có khoa nào được cấu hình.")</td>
+                    </tr>
+                }
+                @foreach (var d in Model)
+                {
+                    <tr>
+                        <td><span class="code-tag">@d.DepartmentId</span></td>
+                        <td style="font-weight: 500;">@d.Name</td>
+                        <td style="font-size: 13px; color: var(--text-secondary);">@(string.IsNullOrWhiteSpace(d.Description) ? "-" : d.Description)</td>
+                        <td class="col-num">@d.StudentCount</td>
+                        <td class="col-num">@d.CourseCount</td>
+                        <td class="col-num">@d.TeacherCount</td>
+                        <td class="col-actions">
+                            <div class="action-group">
+                                <a asp-action="Edit" asp-route-id="@d.DepartmentId" class="btn-ui btn-secondary-ui btn-sm-ui">@T.Pick("Edit", "Sửa")</a>
+                                @{
+                                    var deptInUse = d.StudentCount > 0 || d.CourseCount > 0 || d.TeacherCount > 0;
+                                    var deptDeleteBody = deptInUse
+                                        ? T.Format(
+                                            "Department {0} ({1}) is linked to {2} student(s), {3} course(s), and {4} teacher(s). Deletion cannot proceed until those records are reassigned.",
+                                            "Khoa {0} ({1}) hiện có {2} sinh viên, {3} khóa học và {4} giảng viên liên kết. Không thể xóa cho tới khi chuyển hết dữ liệu sang khoa khác.",
+                                            d.Name, d.DepartmentId, d.StudentCount, d.CourseCount, d.TeacherCount)
+                                        : T.Format(
+                                            "Permanently delete department {0} ({1})? This action cannot be undone.",
+                                            "Xóa vĩnh viễn khoa {0} ({1})? Thao tác này không thể hoàn tác.",
+                                            d.Name, d.DepartmentId);
+                                }
+                                <form asp-action="Delete" asp-route-id="@d.DepartmentId" method="post"
+                                      data-confirm-title="@T.Pick("Delete department?", "Xóa khoa?")"
+                                      data-confirm-body="@deptDeleteBody"
+                                      data-confirm-action="@T.Pick("Delete department", "Xóa khoa")"
+                                      data-confirm-variant="danger">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn-ui btn-danger-ui btn-sm-ui">@T.Pick("Delete", "Xóa")</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

@@ -1,0 +1,46 @@
+@model DepartmentFormViewModel
+@{
+    ViewData["Title"] = T.Pick("Add department", "Thêm khoa");
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@T.Pick("Add department", "Thêm khoa mới")</h1>
+        <p class="page-subtitle">@T.Pick("Register a new academic department in the catalog", "Đăng ký một khoa đào tạo mới vào danh mục hệ thống")</p>
+    </div>
+    <div class="header-actions">
+        <a asp-action="Index" class="btn-ui btn-secondary-ui">@T.Pick("Back to list", "Về danh sách")</a>
+    </div>
+</div>
+
+<section class="surface-card form-card">
+    <div class="surface-body">
+        <form asp-action="Create" method="post" class="form-stack">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+
+            <div>
+                <label asp-for="DepartmentId" class="field-label">@T.Pick("Department ID", "Mã khoa")</label>
+                <input asp-for="DepartmentId" class="form-control-ui mono-num" placeholder="DEP-AI" />
+                <span asp-validation-for="DepartmentId" class="field-error"></span>
+            </div>
+
+            <div>
+                <label asp-for="Name" class="field-label">@T.Pick("Department name", "Tên khoa")</label>
+                <input asp-for="Name" class="form-control-ui" placeholder="@T.Pick("Artificial Intelligence", "Trí tuệ nhân tạo")" />
+                <span asp-validation-for="Name" class="field-error"></span>
+            </div>
+
+            <div>
+                <label asp-for="Description" class="field-label">@T.Pick("Description (optional)", "Mô tả (tùy chọn)")</label>
+                <input asp-for="Description" class="form-control-ui" placeholder="@T.Pick("Machine learning, data engineering, and applied AI", "Học máy, kỹ thuật dữ liệu và AI ứng dụng")" />
+                <span asp-validation-for="Description" class="field-error"></span>
+            </div>
+
+            <div class="form-actions">
+                <a asp-action="Index" class="btn-ui btn-secondary-ui">@T.Pick("Cancel", "Hủy")</a>
+                <button type="submit" class="btn-ui btn-primary-ui">@T.Pick("Save department", "Lưu khoa")</button>
+            </div>
+        </form>
+    </div>
+</section>

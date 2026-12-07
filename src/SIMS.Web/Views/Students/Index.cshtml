@@ -1,0 +1,238 @@
+@model StudentListViewModel
+@{
+    ViewData["Title"] = Model.IsTeacher
+        ? T.Pick("Enrolled students", "Sinh viên theo lớp")
+        : T.Pick("Students", "Sinh viên");
+    string NextDir(string col) =>
+        string.Equals(Model.SortBy, col, StringComparison.OrdinalIgnoreCase) && Model.SortDir == "asc"
+            ? "desc"
+            : "asc";
+    string SortIndicator(string col) =>
+        !string.Equals(Model.SortBy, col, StringComparison.OrdinalIgnoreCase)
+            ? ""
+            : (Model.SortDir == "desc" ? " ↓" : " ↑");
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@(Model.IsTeacher ? T.Pick("Enrolled students", "Sinh viên theo lớp") : T.Pick("Students", "Sinh viên"))</h1>
+        <p class="page-subtitle">
+            @if (Model.IsTeacher)
+            {
+                <span>@Model.TeacherRows.Count @T.Pick("enrollment record(s) across your assigned courses", "lượt đăng ký trong các khóa học bạn phụ trách")</span>
+            }
+            else if (Model.TotalCount > 0)
+            {
+                <span>@T.Format("Showing {0}-{1} of {2} student(s)", "Hiển thị {0}-{1} trên tổng {2} sinh viên", Model.StartItem, Model.EndItem, Model.TotalCount.ToString("N0"))</span>
+            }
+            else
+            {
+                <span>@T.Pick("0 students matching current filter", "Không có sinh viên nào khớp bộ lọc")</span>
+            }
+        </p>
+    </div>
+    @if (Model.IsAdmin)
+    {
+        <div class="header-actions">
+            <a asp-action="ExportCsv" asp-route-search="@Model.Search" asp-route-department="@Model.Department" class="btn-ui btn-secondary-ui">
+                <i data-lucide="download"></i>
+                <span>@T.Pick("Export CSV", "Xuất CSV")</span>
+            </a>
+            <a asp-controller="Imports" asp-action="Index" class="btn-ui btn-secondary-ui">
+                <i data-lucide="upload"></i>
+                <span>@T.Pick("Import CSV", "Nhập CSV")</span>
+            </a>
+            <a asp-action="Create" class="btn-ui btn-primary-ui">
+                <i data-lucide="user-plus"></i>
+                <span>@T.Pick("Add student", "Thêm sinh viên")</span>
+            </a>
+        </div>
+    }
+</div>
+
+<section class="surface-card">
+    <div class="toolbar">
+        <form method="get" class="toolbar-form">
+            <input type="hidden" name="sortBy" value="@Model.SortBy" />
+            <input type="hidden" name="sortDir" value="@Model.SortDir" />
+            <div class="field-search">
+                <label class="field-label" for="studentSearch">@T.Pick("Search", "Tìm kiếm")</label>
+                <input id="studentSearch" type="text" name="search" value="@Model.Search" class="form-control-ui" placeholder="@(Model.IsTeacher ? T.Pick("Filter by Student ID, name, or course", "Lọc theo mã SV, họ tên hoặc mã khóa học") : T.Pick("Filter by ID, full name, or email", "Lọc theo mã SV, họ tên hoặc email"))" />
+            </div>
+            <div class="field-dept">
+                <label class="field-label" for="deptFilter">@T.Pick("Department", "Khoa")</label>
+                <select id="deptFilter" name="department" class="form-select-ui">
+                    <option value="">@T.Pick("All departments", "Tất cả các khoa")</option>
+                    @foreach (var dept in Model.Departments)
+                    {
+                        <option value="@dept" selected="@(Model.Department == dept)">@dept</option>
+                    }
+                </select>
+            </div>
+            @if (Model.IsAdmin)
+            {
+                <div style="width: 120px;">
+                    <label class="field-label" for="pageSizeSelect">@T.Pick("Rows / page", "Dòng / trang")</label>
+                    <select id="pageSizeSelect" name="pageSize" class="form-select-ui">
+                        @foreach (var sz in new[] { 20, 50, 100 })
+                        {
+                            <option value="@sz" selected="@(Model.PageSize == sz)">@sz</option>
+                        }
+                    </select>
+                </div>
+            }
+            <button type="submit" class="btn-ui btn-primary-ui">@T.Pick("Filter", "Lọc")</button>
+            @if (!string.IsNullOrWhiteSpace(Model.Search) || !string.IsNullOrWhiteSpace(Model.Department))
+            {
+                <a asp-action="Index" class="btn-ui btn-secondary-ui">@T.Pick("Clear", "Xóa lọc")</a>
+            }
+        </form>
+    </div>
+
+    <div class="table-wrap">
+        @if (Model.IsTeacher)
+        {
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>@T.Pick("Student ID", "Mã SV")</th>
+                        <th>@T.Pick("Student name", "Họ tên sinh viên")</th>
+                        <th>@T.Pick("Course ID", "Mã khóa học")</th>
+                        <th>@T.Pick("Course name", "Tên khóa học")</th>
+                        <th class="col-num">GPA</th>
+                        <th class="col-actions">@T.Pick("Actions", "Thao tác")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.TeacherRows.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="6" class="empty-cell">@T.Pick("No students match the current filter in your assigned courses.", "Không có sinh viên nào khớp bộ lọc trong các khóa học bạn phụ trách.")</td>
+                        </tr>
+                    }
+                    @foreach (var r in Model.TeacherRows)
+                    {
+                        <tr>
+                            <td><span class="code-tag">@r.StudentId</span></td>
+                            <td style="font-weight: 500;">@r.StudentName</td>
+                            <td><span class="code-tag">@r.CourseCode</span></td>
+                            <td>@r.CourseTitle</td>
+                            <td class="col-num">@r.Gpa.ToString("F2")</td>
+                            <td class="col-actions">
+                                <div class="action-group">
+                                    <a asp-action="Details" asp-route-id="@r.StudentId" class="btn-ui btn-secondary-ui btn-sm-ui">@T.Pick("Details", "Chi tiết")</a>
+                                    <a asp-controller="Grades" asp-action="Transcript" asp-route-studentId="@r.StudentId" class="btn-ui btn-secondary-ui btn-sm-ui">@T.Pick("Transcript", "Bảng điểm")</a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>
+                            <a class="sort-link" asp-action="Index" asp-route-search="@Model.Search" asp-route-department="@Model.Department" asp-route-sortBy="studentId" asp-route-sortDir="@NextDir("studentId")" asp-route-pageSize="@Model.PageSize">@T.Pick("Student ID", "Mã SV")@(SortIndicator("studentId"))</a>
+                        </th>
+                        <th>
+                            <a class="sort-link" asp-action="Index" asp-route-search="@Model.Search" asp-route-department="@Model.Department" asp-route-sortBy="fullName" asp-route-sortDir="@NextDir("fullName")" asp-route-pageSize="@Model.PageSize">@T.Pick("Full name", "Họ và tên")@(SortIndicator("fullName"))</a>
+                        </th>
+                        <th>
+                            <a class="sort-link" asp-action="Index" asp-route-search="@Model.Search" asp-route-department="@Model.Department" asp-route-sortBy="email" asp-route-sortDir="@NextDir("email")" asp-route-pageSize="@Model.PageSize">Email@(SortIndicator("email"))</a>
+                        </th>
+                        <th>
+                            <a class="sort-link" asp-action="Index" asp-route-search="@Model.Search" asp-route-department="@Model.Department" asp-route-sortBy="department" asp-route-sortDir="@NextDir("department")" asp-route-pageSize="@Model.PageSize">@T.Pick("Department", "Khoa")@(SortIndicator("department"))</a>
+                        </th>
+                        <th class="col-num">
+                            <a class="sort-link" asp-action="Index" asp-route-search="@Model.Search" asp-route-department="@Model.Department" asp-route-sortBy="gpa" asp-route-sortDir="@NextDir("gpa")" asp-route-pageSize="@Model.PageSize">GPA@(SortIndicator("gpa"))</a>
+                        </th>
+                        <th class="col-actions">@T.Pick("Actions", "Thao tác")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Students.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="6" class="empty-cell">@T.Pick("No students match the current filter.", "Không có sinh viên nào khớp bộ lọc.")</td>
+                        </tr>
+                    }
+                    @foreach (var s in Model.Students)
+                    {
+                        var lowGpa = s.Gpa < 2.0;
+                        var parts = s.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                        var initials = parts.Length >= 2 ? $"{parts[0][0]}{parts[^1][0]}".ToUpperInvariant() : (s.FullName.Length >= 2 ? s.FullName[..2].ToUpperInvariant() : "S");
+                        <tr>
+                            <td><span class="code-tag">@s.StudentId</span></td>
+                            <td>
+                                <div class="person-cell">
+                                    <span class="avatar-monogram" aria-hidden="true">@initials</span>
+                                    <span style="font-weight: 500;">@s.FullName</span>
+                                </div>
+                            </td>
+                            <td style="color: var(--text-secondary);">@s.Email</td>
+                            <td><span class="code-tag">@s.DepartmentId</span></td>
+                            <td class="col-num">
+                                <span class="status-chip @(lowGpa ? "status-fail" : "status-pass") mono-num">
+                                    @s.Gpa.ToString("F2")
+                                </span>
+                            </td>
+                            <td class="col-actions">
+                                <div class="action-group">
+                                    <a asp-action="Details" asp-route-id="@s.StudentId" class="btn-ui btn-secondary-ui btn-sm-ui">@T.Pick("Details", "Chi tiết")</a>
+                                    <a asp-controller="Grades" asp-action="Transcript" asp-route-studentId="@s.StudentId" class="btn-ui btn-secondary-ui btn-sm-ui">@T.Pick("Grades", "Điểm")</a>
+                                    <a asp-action="Edit" asp-route-id="@s.StudentId" class="btn-ui btn-secondary-ui btn-sm-ui">@T.Pick("Edit", "Sửa")</a>
+                                    @{
+                                        Model.StudentReferences.TryGetValue(s.StudentId, out var sRef);
+                                        var eCnt = sRef?.EnrollmentCount ?? 0;
+                                        var gCnt = sRef?.GradeCount ?? 0;
+                                        var studentDeleteBody = (eCnt > 0 || gCnt > 0)
+                                            ? T.Format(
+                                                "Student {0} ({1}) currently has {2} course enrollment(s) and {3} grade record(s). Deletion is blocked until those records are removed.",
+                                                "Sinh viên {0} ({1}) hiện có {2} đăng ký khóa học và {3} bản ghi điểm. Hệ thống sẽ chặn xóa cho tới khi các dữ liệu học vụ này được gỡ bỏ.",
+                                                s.FullName, s.StudentId, eCnt, gCnt)
+                                            : T.Format(
+                                                "Permanently delete student {0} ({1})? This action cannot be undone.",
+                                                "Xóa vĩnh viễn hồ sơ sinh viên {0} ({1})? Thao tác này không thể hoàn tác.",
+                                                s.FullName, s.StudentId);
+                                    }
+                                    <form asp-action="Delete" asp-route-id="@s.StudentId" method="post"
+                                          data-confirm-title="@T.Pick("Delete student?", "Xóa sinh viên?")"
+                                          data-confirm-body="@studentDeleteBody"
+                                          data-confirm-action="@T.Pick("Delete student", "Xóa sinh viên")"
+                                          data-confirm-variant="danger">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn-ui btn-danger-ui btn-sm-ui">@T.Pick("Delete", "Xóa")</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+
+            @if (Model.TotalCount > 0)
+            {
+                <nav class="pagination-bar" aria-label="@T.Pick("Student list pagination", "Phân trang danh sách sinh viên")">
+                    <div class="pagination-info mono-num">
+                        @T.Format("Page {0} of {1}", "Trang {0} / {1}", Model.Page, Model.TotalPages) &middot; @Model.TotalCount.ToString("N0") @T.Pick("total", "tổng")
+                    </div>
+                    <div class="pagination-controls">
+                        @if (Model.Page > 1)
+                        {
+                            <a class="btn-ui btn-secondary-ui btn-sm-ui" asp-action="Index" asp-route-search="@Model.Search" asp-route-department="@Model.Department" asp-route-sortBy="@Model.SortBy" asp-route-sortDir="@Model.SortDir" asp-route-page="1" asp-route-pageSize="@Model.PageSize">@T.Pick("First", "Đầu")</a>
+                            <a class="btn-ui btn-secondary-ui btn-sm-ui" asp-action="Index" asp-route-search="@Model.Search" asp-route-department="@Model.Department" asp-route-sortBy="@Model.SortBy" asp-route-sortDir="@Model.SortDir" asp-route-page="@(Model.Page - 1)" asp-route-pageSize="@Model.PageSize">@T.Pick("Previous", "Trước")</a>
+                        }
+                        @if (Model.Page < Model.TotalPages)
+                        {
+                            <a class="btn-ui btn-secondary-ui btn-sm-ui" asp-action="Index" asp-route-search="@Model.Search" asp-route-department="@Model.Department" asp-route-sortBy="@Model.SortBy" asp-route-sortDir="@Model.SortDir" asp-route-page="@(Model.Page + 1)" asp-route-pageSize="@Model.PageSize">@T.Pick("Next", "Sau")</a>
+                            <a class="btn-ui btn-secondary-ui btn-sm-ui" asp-action="Index" asp-route-search="@Model.Search" asp-route-department="@Model.Department" asp-route-sortBy="@Model.SortBy" asp-route-sortDir="@Model.SortDir" asp-route-page="@Model.TotalPages" asp-route-pageSize="@Model.PageSize">@T.Pick("Last", "Cuối")</a>
+                        }
+                    </div>
+                </nav>
+            }
+        }
+    </div>
+</section>

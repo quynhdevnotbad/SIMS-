@@ -1,0 +1,140 @@
+@model ImportPageViewModel
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment HostEnv
+@{
+    ViewData["Title"] = T.Pick("Import CSV", "Nhập CSV");
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@T.Pick("Bulk CSV import", "Nhập danh sách sinh viên từ CSV")</h1>
+        <p class="page-subtitle">@T.Pick("Import student records in batches with automatic duplicate detection and validation", "Nhập hồ sơ sinh viên theo lô kèm kiểm tra hợp lệ và tự động bỏ qua bản ghi trùng")</p>
+    </div>
+    <div class="header-actions">
+        <a asp-action="DownloadSampleCsv" asp-route-rows="5" class="btn-ui btn-secondary-ui">
+            <i data-lucide="download"></i>
+            <span>@T.Pick("Download CSV template", "Tải tệp mẫu")</span>
+        </a>
+        @if (HostEnv.IsDevelopment())
+        {
+            <a asp-action="DownloadSampleCsv" asp-route-rows="10000" class="btn-ui btn-secondary-ui">
+                <i data-lucide="file-spreadsheet"></i>
+                <span>@T.Pick("Sample 10,000 rows (Dev)", "Mẫu 10.000 dòng (Dev)")</span>
+            </a>
+        }
+        <span class="status-chip status-neutral mono-num">@Model.CurrentStudentCount.ToString("N0") @T.Pick("students", "sinh viên")</span>
+    </div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+    <div class="notice-banner notice-fail" role="alert" aria-live="assertive">
+        <i data-lucide="alert-circle"></i>
+        <span>@Model.ErrorMessage</span>
+    </div>
+}
+
+<div class="split-side">
+    <section class="surface-card">
+        <div class="surface-header">
+            <div>
+                <h2 class="surface-title">@T.Pick("Upload CSV file", "Tải lên tệp CSV")</h2>
+                <div class="surface-subtitle">@T.Pick("Accepts files up to 100 MB (UTF-8 comma-separated)", "Hỗ trợ tệp tối đa 100 MB (UTF-8 phân tách dấu phẩy)")</div>
+            </div>
+        </div>
+        <div class="surface-body">
+            <form asp-action="Upload" method="post" enctype="multipart/form-data" class="form-stack">
+                @Html.AntiForgeryToken()
+                <div>
+                    <label class="field-label" for="csvFile">@T.Pick("CSV file", "Tệp CSV")</label>
+                    <input id="csvFile" type="file" name="csvFile" accept=".csv,text/csv" class="form-control-ui" style="padding-top: 7px;" required />
+                    <div class="field-hint">@T.Pick("Expected columns:", "Các cột yêu cầu:") StudentId, FullName, Email, Gpa, DepartmentId, EnrollmentDate</div>
+                </div>
+                <button type="submit" class="btn-ui btn-primary-ui" style="width: 100%;" data-loading-text="@T.Pick("Importing...", "Đang nhập dữ liệu...")">
+                    <i data-lucide="upload"></i>
+                    <span>@T.Pick("Import CSV file", "Nhập dữ liệu từ tệp CSV")</span>
+                </button>
+            </form>
+
+            @if (HostEnv.IsDevelopment())
+            {
+                <div class="scenario-box">
+                    <div class="scenario-title">@T.Pick("Large batch load test (10,000 rows · Development)", "Kiểm tra nhập lô lớn (10.000 dòng · Development)")</div>
+                    <p style="margin: 0 0 var(--space-3) 0; font-size: 12px; color: var(--text-secondary);">
+                        @T.Pick("Import a generated 10,000-row dataset to measure execution time, throughput, and memory usage.", "Chạy nhập tập dữ liệu 10.000 dòng để đo thời gian xử lý, tốc độ và mức sử dụng bộ nhớ.")
+                    </p>
+                    <form asp-action="RunSample10k" method="post" style="margin: 0;" data-prevent-double-submit="true">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn-ui btn-secondary-ui btn-sm-ui" style="width: 100%;" data-loading-text="@T.Pick("Running 10,000-row import...", "Đang nhập 10.000 dòng...")">
+                            <i data-lucide="zap"></i>
+                            <span>@T.Pick("Run 10,000-row batch import", "Chạy nhập 10.000 dòng")</span>
+                        </button>
+                    </form>
+                </div>
+            }
+        </div>
+    </section>
+
+    <section class="surface-card">
+        <div class="surface-header">
+            <div>
+                <h2 class="surface-title">@T.Pick("Import telemetry & summary", "Thông số hiệu năng & kết quả nhập")</h2>
+                <div class="surface-subtitle">@(string.IsNullOrWhiteSpace(Model.ProcessedFileName) ? T.Pick("Run an import to view throughput and batch metrics", "Chạy nhập CSV để xem tốc độ xử lý và kết quả chi tiết") : $"{T.Pick("Last processed:", "Tệp vừa xử lý:")} {Model.ProcessedFileName}")</div>
+            </div>
+        </div>
+        <div class="surface-body">
+            @if (Model.Summary == null)
+            {
+                <div style="color: var(--text-muted); font-size: 13px;">
+                    @T.Pick("Upload a CSV file on the left to view processing duration, throughput, memory delta, and imported row counts.", "Tải lên tệp CSV ở cột bên trái để xem thời gian thực thi, tốc độ xử lý, mức tăng bộ nhớ và số dòng hợp lệ/lỗi.")
+                </div>
+            }
+            else
+            {
+                <div class="stats-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: var(--space-4);">
+                    <div class="stat-card" style="padding: var(--space-3) var(--space-4);">
+                        <div class="stat-label">@T.Pick("Elapsed time", "Thời gian xử lý")</div>
+                        <div class="stat-value is-accent" style="font-size: 22px;">@Model.ElapsedMs.ToString("N1") ms</div>
+                    </div>
+                    <div class="stat-card" style="padding: var(--space-3) var(--space-4);">
+                        <div class="stat-label">@T.Pick("Throughput", "Tốc độ xử lý")</div>
+                        <div class="stat-value" style="font-size: 22px;">@Model.RowsPerSecond.ToString("N0") /s</div>
+                    </div>
+                    <div class="stat-card" style="padding: var(--space-3) var(--space-4);">
+                        <div class="stat-label">@T.Pick("Peak memory delta", "Mức tăng bộ nhớ")</div>
+                        <div class="stat-value" style="font-size: 22px;">@Model.PeakMemoryDeltaMb.ToString("F2") MB</div>
+                    </div>
+                </div>
+
+                <div class="stats-grid" style="grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: var(--space-4);">
+                    <div class="stat-card" style="padding: var(--space-3);">
+                        <div class="stat-label">@T.Pick("Total read", "Tổng đã đọc")</div>
+                        <div class="stat-value" style="font-size: 20px;">@Model.Summary.TotalRead.ToString("N0")</div>
+                    </div>
+                    <div class="stat-card" style="padding: var(--space-3);">
+                        <div class="stat-label">@T.Pick("Imported", "Thành công")</div>
+                        <div class="stat-value is-accent" style="font-size: 20px;">@Model.Summary.ImportedCount.ToString("N0")</div>
+                    </div>
+                    <div class="stat-card" style="padding: var(--space-3);">
+                        <div class="stat-label">@T.Pick("Duplicates", "Trùng lặp")</div>
+                        <div class="stat-value" style="font-size: 20px;">@Model.Summary.DuplicateCount.ToString("N0")</div>
+                    </div>
+                    <div class="stat-card" style="padding: var(--space-3);">
+                        <div class="stat-label">@T.Pick("Errors", "Lỗi")</div>
+                        <div class="stat-value" style="font-size: 20px; color: @(Model.Summary.CorruptCount > 0 ? "var(--status-fail)" : "var(--text-primary)");">@Model.Summary.CorruptCount.ToString("N0")</div>
+                    </div>
+                </div>
+
+                @if (Model.Summary.ErrorLog.Count > 0)
+                {
+                    <div class="field-label">@T.Pick("Error log", "Chi tiết lỗi") (@Model.Summary.ErrorLog.Count)</div>
+                    <div class="mono-log">
+                        @foreach (var err in Model.Summary.ErrorLog.Take(100))
+                        {
+                            <div>@err</div>
+                        }
+                    </div>
+                }
+            }
+        </div>
+    </section>
+</div>

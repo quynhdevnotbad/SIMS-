@@ -1,0 +1,96 @@
+@model AdminGradesViewModel
+@{
+    ViewData["Title"] = T.Pick("Academic grades", "Bảng điểm học tập");
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@T.Pick("Academic records & grades", "Hồ sơ học tập & Bảng điểm")</h1>
+        <p class="page-subtitle">@Model.Grades.Count @T.Pick("grade record(s) across all courses and semesters", "bản ghi điểm trên toàn bộ khóa học và học kỳ")</p>
+    </div>
+    <div class="header-actions">
+        <a asp-action="ExportCsv" asp-route-semester="@Model.Semester" asp-route-courseCode="@Model.CourseCode" class="btn-ui btn-secondary-ui">
+            <i data-lucide="download"></i>
+            <span>@T.Pick("Export CSV", "Xuất CSV")</span>
+        </a>
+    </div>
+</div>
+
+<section class="surface-card">
+    <div class="toolbar">
+        <form method="get" class="toolbar-form">
+            <div class="field-dept">
+                <label class="field-label" for="semesterFilter">@T.Pick("Semester", "Học kỳ")</label>
+                <select id="semesterFilter" name="semester" class="form-select-ui">
+                    <option value="">@T.Pick("All semesters", "Tất cả học kỳ")</option>
+                    @foreach (var sem in Model.AvailableSemesters)
+                    {
+                        <option value="@sem" selected="@(Model.Semester == sem)">@sem</option>
+                    }
+                </select>
+            </div>
+            <div class="field-dept">
+                <label class="field-label" for="courseFilter">@T.Pick("Course", "Khóa học")</label>
+                <select id="courseFilter" name="courseCode" class="form-select-ui">
+                    <option value="">@T.Pick("All courses", "Tất cả khóa học")</option>
+                    @foreach (var c in Model.AvailableCourses)
+                    {
+                        <option value="@c.CourseCode" selected="@(Model.CourseCode == c.CourseCode)">@c.CourseCode</option>
+                    }
+                </select>
+            </div>
+            <button type="submit" class="btn-ui btn-primary-ui">@T.Pick("Filter", "Lọc")</button>
+            @if (!string.IsNullOrWhiteSpace(Model.Semester) || !string.IsNullOrWhiteSpace(Model.CourseCode))
+            {
+                <a asp-action="Index" class="btn-ui btn-secondary-ui">@T.Pick("Clear", "Xóa lọc")</a>
+            }
+        </form>
+    </div>
+
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>@T.Pick("Semester", "Học kỳ")</th>
+                    <th>@T.Pick("Student", "Sinh viên")</th>
+                    <th>@T.Pick("Course", "Khóa học")</th>
+                    <th class="col-num">@T.Pick("Score", "Điểm số")</th>
+                    <th>@T.Pick("Grade", "Điểm chữ")</th>
+                    <th class="col-num">@T.Pick("Points", "Hệ 4.0")</th>
+                    <th>@T.Pick("Recorded by", "Người nhập")</th>
+                    <th class="col-actions">@T.Pick("Transcript", "Bảng điểm")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Grades.Count == 0)
+                {
+                    <tr>
+                        <td colspan="8" class="empty-cell">@T.Pick("No grade records match the current filter.", "Không có bản ghi điểm nào khớp bộ lọc.")</td>
+                    </tr>
+                }
+                @foreach (var g in Model.Grades)
+                {
+                    var chipClass = g.GradePoints >= 3.0 ? "status-pass" : g.GradePoints >= 2.0 ? "status-warn" : "status-fail";
+                    <tr>
+                        <td class="mono-num">@g.Semester</td>
+                        <td>
+                            <span class="code-tag">@g.StudentId</span>
+                            <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">@g.StudentName</div>
+                        </td>
+                        <td>
+                            <span class="code-tag">@g.CourseCode</span>
+                            <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">@g.CourseTitle</div>
+                        </td>
+                        <td class="col-num">@g.NumericScore.ToString("F1")</td>
+                        <td><span class="status-chip @chipClass mono-num">@g.LetterGrade</span></td>
+                        <td class="col-num">@g.GradePoints.ToString("F1")</td>
+                        <td><span class="code-tag">@(g.UpdatedByTeacherId ?? "ADMIN")</span></td>
+                        <td class="col-actions">
+                            <a asp-action="Transcript" asp-route-studentId="@g.StudentId" class="btn-ui btn-secondary-ui btn-sm-ui">@T.Pick("View", "Xem")</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

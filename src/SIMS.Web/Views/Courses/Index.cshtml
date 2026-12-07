@@ -1,0 +1,117 @@
+@model CourseListViewModel
+@{
+    ViewData["Title"] = Model.IsTeacher
+        ? T.Pick("My courses", "Khóa học phụ trách")
+        : T.Pick("Courses", "Khóa học");
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">@(Model.IsTeacher ? T.Pick("My assigned courses", "Các khóa học tôi phụ trách") : T.Pick("Courses", "Danh mục khóa học"))</h1>
+        <p class="page-subtitle">@Model.Courses.Count @T.Pick("course(s) available in this view", "khóa học trong danh sách này")</p>
+    </div>
+    @if (Model.IsAdmin)
+    {
+        <div class="header-actions">
+            <a asp-action="Create" class="btn-ui btn-primary-ui">
+                <i data-lucide="plus"></i>
+                <span>@T.Pick("Create course", "Tạo khóa học")</span>
+            </a>
+        </div>
+    }
+    else if (Model.IsStudent && Model.IsRegistrationOpen)
+    {
+        <div class="header-actions">
+            <a asp-controller="Enrollments" asp-action="Index" class="btn-ui btn-primary-ui">
+                <i data-lucide="clipboard-check"></i>
+                <span>@T.Pick("Enroll in a course", "Đăng ký khóa học")</span>
+            </a>
+        </div>
+    }
+</div>
+
+<section class="surface-card">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>@T.Pick("Course code", "Mã khóa học")</th>
+                    <th>@T.Pick("Title", "Tên khóa học")</th>
+                    <th>@T.Pick("Department", "Khoa")</th>
+                    <th>@T.Pick("Teacher", "Giảng viên")</th>
+                    <th class="col-num">@T.Pick("Credits", "Tín chỉ")</th>
+                    <th class="col-num">@T.Pick("Seats", "Sĩ số")</th>
+                    <th>@T.Pick("Status", "Trạng thái")</th>
+                    <th class="col-actions">@T.Pick("Actions", "Thao tác")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Courses.Count == 0)
+                {
+                    <tr>
+                        <td colspan="8" class="empty-cell">@T.Pick("No courses available in this view.", "Chưa có khóa học nào trong danh sách.")</td>
+                    </tr>
+                }
+                @foreach (var c in Model.Courses)
+                {
+                    var isFull = !c.HasCapacity;
+                    var isEnrolled = Model.EnrolledCourseCodes.Contains(c.CourseCode);
+                    Model.CourseTeachers.TryGetValue(c.CourseCode, out var teacher);
+                    <tr>
+                        <td><span class="code-tag">@c.CourseCode</span></td>
+                        <td style="font-weight: 500;">@c.Title</td>
+                        <td><span class="code-tag">@c.DepartmentId</span></td>
+                        <td style="color: var(--text-secondary);">@(teacher != null ? teacher.FullName : T.Pick("Unassigned", "Chưa phân công"))</td>
+                        <td class="col-num">@c.Credits</td>
+                        <td class="col-num">@c.CurrentEnrollment / @c.MaxCapacity</td>
+                        <td>
+                            @if (Model.IsStudent && isEnrolled)
+                            {
+                                <span class="status-chip status-pass">@T.Pick("Enrolled", "Đã đăng ký")</span>
+                            }
+                            else
+                            {
+                                <span class="status-chip @(isFull ? "status-fail" : "status-pass")">
+                                    @(isFull ? T.Pick("Full", "Đã đầy") : T.Pick("Open", "Đang mở"))
+                                </span>
+                            }
+                        </td>
+                        <td class="col-actions">
+                            <div class="action-group">
+                                @if (Model.IsAdmin || Model.IsTeacher)
+                                {
+                                    <a asp-action="Roster" asp-route-id="@c.CourseCode" class="btn-ui btn-secondary-ui btn-sm-ui">@T.Pick("Roster", "Danh sách lớp")</a>
+                                }
+                                @if (Model.IsAdmin)
+                                {
+                                    var courseDeleteBody = c.CurrentEnrollment > 0
+                                        ? T.Format(
+                                            "Course {0} ({1}) currently has {2} enrolled student(s). Deletion is blocked while students or grade records remain attached.",
+                                            "Khóa học {0} ({1}) hiện có {2} sinh viên đang theo học. Hệ thống sẽ chặn xóa khi vẫn còn sinh viên đăng ký hoặc bản ghi điểm.",
+                                            c.Title, c.CourseCode, c.CurrentEnrollment)
+                                        : T.Format(
+                                            "Permanently delete course {0} ({1})? This action cannot be undone.",
+                                            "Xóa vĩnh viễn khóa học {0} ({1})? Thao tác này không thể hoàn tác.",
+                                            c.Title, c.CourseCode);
+                                    <a asp-action="Edit" asp-route-id="@c.CourseCode" class="btn-ui btn-secondary-ui btn-sm-ui">@T.Pick("Edit", "Sửa")</a>
+                                    <form asp-action="Delete" asp-route-id="@c.CourseCode" method="post"
+                                          data-confirm-title="@T.Pick("Delete course?", "Xóa khóa học?")"
+                                          data-confirm-body="@courseDeleteBody"
+                                          data-confirm-action="@T.Pick("Delete course", "Xóa khóa học")"
+                                          data-confirm-variant="danger">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn-ui btn-danger-ui btn-sm-ui">@T.Pick("Delete", "Xóa")</button>
+                                    </form>
+                                }
+                                else if (Model.IsStudent && !isEnrolled && Model.IsRegistrationOpen)
+                                {
+                                    <a asp-controller="Enrollments" asp-action="Index" asp-route-courseCode="@c.CourseCode" class="btn-ui btn-secondary-ui btn-sm-ui">@T.Pick("Enroll", "Đăng ký")</a>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

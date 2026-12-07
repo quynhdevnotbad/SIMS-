@@ -1,0 +1,30 @@
+@* Shared accessible confirmation dialog modal *@
+<dialog id="simsConfirmModal"
+        class="sims-modal"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="simsConfirmTitle"
+        aria-describedby="simsConfirmBody"
+        data-default-processing="@T.Pick("Processing...", "Đang xử lý...")"
+        data-default-cancel="@T.Pick("Cancel", "Hủy")"
+        data-default-confirm="@T.Pick("Confirm", "Xác nhận")">
+    <div class="sims-modal-surface">
+        <div class="sims-modal-head">
+            <span class="sims-modal-icon" id="simsConfirmIconWrap" aria-hidden="true">
+                <i data-lucide="alert-triangle"></i>
+            </span>
+            <div style="flex: 1; min-width: 0;">
+                <h2 id="simsConfirmTitle" class="sims-modal-title">@T.Pick("Confirm action", "Xác nhận thao tác")</h2>
+                <p id="simsConfirmBody" class="sims-modal-body"></p>
+            </div>
+        </div>
+        <div class="sims-modal-actions">
+            <button type="button" id="simsConfirmCancelBtn" class="btn-ui btn-secondary-ui">
+                @T.Pick("Cancel", "Hủy")
+            </button>
+            <button type="button" id="simsConfirmSubmitBtn" class="btn-ui btn-danger-ui">
+                @T.Pick("Confirm", "Xác nhận")
+            </button>
+        </div>
+    </div>
+</dialog>
